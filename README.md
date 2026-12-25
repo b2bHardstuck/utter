@@ -10,6 +10,8 @@ Voice-controlled magic duel in first or third person, in a ruin that is laid ane
 
 On GitHub the finished website is the branch `main` (served at https://b2bhardstuck.github.io/utter/) and this project is the branch `source`, speech model included. The zip of the project leaves the 120 MB speech model out; copy the folder `assets/ear/` from the website into `public/assets/ear/` before building.
 
-Keys: hold left mouse and speak, keep holding for more power, right mouse or Q repeats, the mouse wheel picks an earlier spell, hold E for the spell wheel, 1 to 8 cast from it, T types, F or L2 or a side button of the mouse blocks (raised at the last moment it throws the spell back), P is full screen, X mutes you for your friend, WASD and Shift move, Space jumps, V switches the camera, B lays a new arena, N and M change time and weather, Esc opens settings.
+Keys: hold left mouse and speak, keep holding for more power, right mouse or Q repeats, the mouse wheel picks an earlier spell, hold E for the spell wheel, 1 to 8 cast from it, T types, F or L2 or a side button of the mouse blocks (raised at the last moment it throws the spell back), R or B on a controller or a direction tapped twice dodges, P is full screen, X mutes you for your friend, WASD and Shift move, Space jumps, V switches the camera, B lays a new arena, N and M change time and weather, Esc opens settings.
 
 Open the page with `?arena=<number>&size=small|medium|large&kind=cloister|temple|graveyard|henge|fortress|theatre|village|pillars` to see one particular arena.
+
+The picture is directed by `cine.js` (camera flights, slow motion, motion blur, lens), the weight of a blow by `epic.js` (dust, debris, cracks in the ground, signs in front of the wand), and `throat.js` works out how a voice sounds from where one stands. Settings > Camera in a duel > Calm turns the camera work off.

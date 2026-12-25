@@ -18,7 +18,7 @@ export class Motion{
   pose(dt,p,act,o){const v=this.v,b=this.b,S=Motion.S,G=v.G;
     const vx=p.vel.x,vz=p.vel.z,sp=hypot(vx,vz);this.s+=(sp-this.s)*min(1,dt*11);const s=this.s;if(this.by===null)this.by=p.yaw;
     // in the air, and back on the feet
-    if(p.ground){if(this.at>.09){const h=min(1.25,max(0,-this.vy)/11);this.cr.v-=1.0+h*3.1;this.hp.v+=h*1.6;for(const f of this.f){f.lock=null;f.w=0;}}this.at=0;this.vy=0;}else{if(this.at===0&&p.vel.y>2.5){this.cr.x=min(this.cr.x,-.07);this.cr.v=1.5;this.lead=sin((this.ph)*2*PI)>0?0:1;}this.at+=dt;this.vy=min(this.vy,p.vel.y);}
+    if(p.ground&&!(p.lf>.07)){if(this.at>.09){const h=min(1.25,max(0,-this.vy)/11);this.cr.v-=1.0+h*3.1;this.hp.v+=h*1.6;for(const f of this.f){f.lock=null;f.w=0;}}this.at=0;this.vy=0;}else{if(this.at===0&&p.vel.y>2.5){this.cr.x=min(this.cr.x,-.07);this.cr.v=1.5;this.lead=sin((this.ph)*2*PI)>0?0:1;}this.at+=dt;this.vy=min(this.vy,p.vel.y);}
     this.aw+=((this.at>.07?1:0)-this.aw)*min(1,dt*(this.at>.07?13:16));const aw=this.aw;
     // where the hips point: the way one walks; standing, the feet follow the eyes only when they must
     const y=p.yaw,fx=-sin(y),fz=-cos(y),vf=vx*fx+vz*fz,vr=vx*cos(y)-vz*sin(y);if(sp>.45){this.dir=vf<(this.dir<0?-.08:-.30)*sp?-1:1;const off=cl(-atan2(vr*this.dir,vf*this.dir),-1.02,1.02),d=wrap(y+off-this.by),q=d*min(1,dt*(p.ground?9:4));this.by+=q;this.yr=q/max(dt,1e-3);this.turn=0;}
@@ -27,7 +27,11 @@ export class Motion{
     // one clock for walking and running, driven by the ground covered
     const run=sm(2.2,4.6,s),mv=sm(.12,1.1,s),L=mix(S.walk.L,S.run.L*mix(.92,1.32,sm(4,7.6,s)),run);this.ph=(this.ph+this.dir*dt*min(s/L,1.72)+1)%1;const set=(k,w,t)=>{const a=v.a[k];if(!a)return;a.setEffectiveWeight(w);if(t!==undefined){a.setEffectiveTimeScale(0);a.time=((t%1)+1)%1*a.getClip().duration;}};
     set('idle',1-mv);set('walk',mv*(1-run),this.ph+S.walk.o);set('run',mv*run,this.ph+S.run.o);if(v.a.grip)v.a.grip.setEffectiveWeight(1);v.mx.update(dt);
-    const R=v.root;R.position.copy(p.pos);R.position.y+=p.sy||0;R.rotation.set(0,this.by+PI,0);R.updateMatrixWorld(true);
+    const R=v.root;R.position.copy(p.pos);R.position.y+=p.sy||0;R.rotation.set(0,this.by+PI,0);R.position.y+=p.lf||0;
+    // thrown off the feet: the body turns over in the air around its own middle and comes round again before it stands
+    if(p.tum){const T=p.tum;T.a+=T.v*dt;if(p.ground&&T.t>.18){const n=Math.ceil(T.a/(2*PI)-.12)*2*PI;T.a+=(n-T.a)*min(1,dt*9);T.v*=Math.exp(-dt*9);if(abs(n-T.a)<.06){p.tum=null;this.cr.v-=2.2;}}T.t+=dt;if(p.tum){qa.setFromAxisAngle(T.x,T.a);R.quaternion.premultiply(qa);F.set(0,.92,0);R.position.add(F).sub(F.clone().applyQuaternion(qa));}}
+    if(p.dl>0||p.dodge>0){/* thrown sideways, one leans into it with the whole body */const l=hypot(vx,vz)||1;this.dk=(this.dk||0)+(.52-(this.dk||0))*min(1,dt*18);C.set(vz/l,0,-vx/l);qa.setFromAxisAngle(C,this.dk);R.quaternion.premultiply(qa);p.dl=max(0,(p.dl||0)-dt);}else if(this.dk>.01){this.dk*=Math.exp(-dt*10);C.set(vz,0,-vx);if(C.lengthSq()>.01){qa.setFromAxisAngle(C.normalize(),this.dk);R.quaternion.premultiply(qa);}}
+    R.updateMatrixWorld(true);
     // weight: leaning into speed, turns and blows
     const bf=A.set(-sin(this.by),0,-cos(this.by)).clone(),br=B.set(cos(this.by),0,-sin(this.by)).clone();C.set(vx,0,vz).sub(this.vo).divideScalar(max(dt,1/240)).clampLength(0,42);this.vo.set(vx,0,vz);this.ac.lerp(C,min(1,dt*10));const af=this.ac.dot(bf),ar=this.ac.dot(br);
     const lp=this.lp.go(dt,cl(af*.0125,-.24,.26)*(1-aw*.6)+(run*.02+sm(5,7.6,s)*.035)*this.dir*(1-aw)),lr=this.lr.go(dt,cl(ar*.012,-.2,.2)+cl(-(this.yr||0)*s*.012,-.16,.16)),hp=this.hp.go(dt),hr=this.hr.go(dt),hy=this.hy.go(dt),hurt=p.alive?sm(42,12,p.hp??100):0;

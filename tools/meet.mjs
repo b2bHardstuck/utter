@@ -48,5 +48,15 @@ for(const [k,U2,room] of [['1',U+q,null],['5',U,'yes']])if(only.includes(k)){con
  await A.close();console.log(' keeper gone, B and C see each other again',await W(B,'__utter.lobby.list.length===1',90000),await W(C,'__utter.lobby.list.length===1',90000),await st(C));
  await click(C,'#bSolo');await W(C,'__utter.playing');await S(600);await click(B,'#near button');await W(C,'__utter.askd');console.log(' while practising C',await st(C));await C.evaluate(()=>{__utter.wait=0;window.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true}))});console.log(' ',await duel(B),await duel(C));await click(B,'#oQuit');await S(4500);
  await Promise.all([click(B,'#near button'),click(C,'#near button')]);console.log(' both ask at once',await duel(B),await duel(C));await B.close();await C.close();await S(800);}
+
+// dodging, being thrown and falling, each seen from both sides; then the next round
+if(only.includes('c')){const A=await mk(U+q),B=await mk(U+q);await near(A);await click(A,'#near button');await W(B,'__utter.askd');await click(B,'#iGo');console.log('c',await duel(A),await duel(B));
+ for(const p of[A,B])await p.evaluate(()=>{const G=__utter;window.ERR=[];addEventListener('error',e=>ERR.push(e.message));window.L=[];G.noLock=true;G.voice.state='none';setInterval(()=>G.tick(1/30),33);const f=G.dashed.bind(G);G.dashed=(p,x,z)=>{L.push((p.isLocal?'me':'foe')+' dodges '+x.toFixed(1)+','+z.toFixed(1));f(p,x,z);};const g=G.fling.bind(G);G.fling=(p,k)=>{const h=p.tum;g(p,k);if(p.tum!==h)L.push((p.isLocal?'me':'foe')+' thrown');};for(const k of['intro','kill']){const o=G.cine[k].bind(G.cine);G.cine[k]=x=>{o(x);L.push(k+' '+(G.cine.shot?.k||'none')+(x?x.isLocal?' me':' foe':''));};}});
+ for(const p of[A,B])await p.evaluate(()=>{__utter.skip=1;});await W(A,'!__utter.wait');await W(B,'!__utter.wait');
+ const see=async n=>{for(const [k,p] of[['A',A],['B',B]])console.log('  ',n,k,await p.evaluate(()=>JSON.stringify([L.splice(0),__utter.me.hp|0,__utter.foe.hp|0,__utter.score,__utter.over,!!__utter.cine.shot,ERR])));};await see('start');
+ await A.evaluate(()=>{const m=__utter.me;__utter.keys.KeyD=1;setTimeout(()=>{__utter.dodge();__utter.keys.KeyD=0;},300);});await S(900);await see('A dodges');
+ await A.evaluate(()=>{__utter.hurt(__utter.foe,20,{by:__utter.me,kb:{x:12,y:8,z:0,multiplyScalar(){}}});});await B.evaluate(()=>{__utter.hurt(__utter.me,20,{by:__utter.foe,kb:{x:12,y:8,z:0,multiplyScalar(){}}});});await S(1500);await see('B thrown');
+ await B.evaluate(()=>{__utter.hurt(__utter.me,500,{by:__utter.foe,raw:1});});await S(900);await see('B falls');await S(7000);await see('next round');await A.close();await B.close();}
+
 if(only.includes('7')){const A=await mk(U,'no');await S(1000);await click(A,'#bDuel');await S(500);console.log('7 public link on Claude',await st(A));await shot(A,'h_no');await A.close();}
 await b.close();process.exit(0);
