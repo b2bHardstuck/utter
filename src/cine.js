@@ -9,7 +9,11 @@ export class Cine{
   // ---- time
   // a blow that lands stops the world for a few hundredths of a second
   freeze(ms){if(!this.on)return;this.hs=max(this.hs,ms/1000*(this.G.net?.4:1));}
-  scale(dt0){if(this.hs>0){this.hs-=dt0;return .07;}const s=this.shot;if(s?.k==='kill'&&!this.G.net)return s.t<.12?.05:mix(.16,.50,sm(.9,2.2,s.t));return 1;}
+  // a breath in which everything but one's own eyes slows down
+  slow_(t){if(this.on&&!this.G.net)this.bt=max(this.bt||0,t);}
+  // for two or three pictures only light and dark are left. Never twice within a second
+  stark(k){if(!this.on||(this.sT||-9)>this.G.t-1.15)return;this.sT=this.G.t;this.sk=.085;this.sv=k;}
+  scale(dt0){if(this.hs>0){this.hs-=dt0;return .07;}if(this.bt>0){this.bt-=dt0;return this.bt>.12?.30:mix(1,.30,this.bt/.12);}const s=this.shot;if(s?.k==='kill'&&!this.G.net)return s.t<.12?.05:mix(.16,.50,sm(.9,2.2,s.t));return 1;}
   // ---- what the lens feels
   punch(from,k){if(!this.on)k*=.35;const c=this.G.R.cam;A.copy(c.position).sub(from);const d=A.length()||1;A.multiplyScalar(1/d);B.copy(A).applyQuaternion(Q.copy(c.quaternion).invert());this.px.v+=(-B.y*.6+.35)*k*2.4;this.py.v+=-B.x*k*2.0;this.rz.v+=(B.x+.35*(Math.random()-.5))*k*2.2;this.ox.v+=A.x*k*1.5;this.oy.v+=max(-.2,A.y)*k*1.2;this.oz.v+=A.z*k*1.5;}
   boom(p,s,M){const d=this.G.R.cam.position.distanceTo(p),k=cl(1-d/(9+7*s))*min(1.6,s*.62);if(k<.03)return;this.punch(p,k);this.blast=min(.16,this.blast+k*.085*(this.on?1:.2));this.flare=min(2.6,this.flare+k*1.3);this.G.near_?.(p,s,M,d,k);if(k>.75)this.freeze(45);}
@@ -33,5 +37,5 @@ export class Cine{
     // letterbox, lens and shutter
     const bar=this.shot?(this.shot.k==='intro'?sm(0,.10,this.shot.t/this.shot.T)*(1-sm(.80,.97,this.shot.t/this.shot.T)):1-sm(.86,1,this.shot.t/this.shot.T)):0;this.bars+=(bar-this.bars)*min(1,dt0*8);this.blast*=exp(-dt0*6.5);this.flare+=(1-this.flare)*min(1,dt0*3.2);
     const q=cam.quaternion;if(this.q0&&dt0>1e-4&&!G.R.reset){Q.copy(this.q0).invert().multiply(q);if(Q.w<0)Q.set(-Q.x,-Q.y,-Q.z,-Q.w);const g=this.on&&G.cfg.blur!==0?.011/dt0:0,ty=2*Math.tan(cam.fov*PI/360),a=[2*Q.y/(ty*cam.aspect)*g,-2*Q.x/ty*g,2*Q.z*g],l=hypot(a[0],a[1]);if(abs(Q.y)+abs(Q.x)>.20||l<.0015)a[0]=a[1]=0;else if(l>.030){a[0]*=.030/l;a[1]*=.030/l;}const f=cam.fov;a[3]=cl(((this.f0??f)-f)*.004*g*2,-.03,.03);for(let i=0;i<4;i++)this.mv[i]+=((a[i]||0)-this.mv[i])*.6;}else this.mv.fill(0);(this.q0||(this.q0=new THREE.Quaternion())).copy(q);this.f0=cam.fov;
-    const U=G.R.P.fin.uniforms;U.uMV.value.set(...this.mv);U.uCn.value.set(this.blast,(this.on?.9:.45)*this.flare,this.bars*.105,0);const V=G.visor;if(V){/* while it is a film camera, only one distance is sharp */const f=act&&this.on&&G.cfg.blur!==0?1:0;V.df+=((f?1:0)-V.df)*min(1,dt0*(f?5:3));if(s&&act){const z=s.k==='kill'?cam.position.distanceTo(s.c||cam.position):(()=>{const u=s.t/s.T,F=G.foe.pos;return mix(cam.position.distanceTo(A.set(F.x,F.y+1.45,F.z)),16,sm(.66,.84,u));})();this.fz=mix(this.fz||z,max(.6,z),.35);}const D=G.R.P.lens.uniforms.uDf.value;D.set(max(.5,this.fz||6),2.1*V.df,.013*V.df,0);}}
+    const U=G.R.P.fin.uniforms;U.uMV.value.set(...this.mv);this.sk=max(-1,(this.sk||0)-dt0);const stk=(this.sv||0)*(this.sk>0?1:exp(this.sk*26));U.uCn.value.set(this.blast,(this.on?.9:.45)*this.flare,this.bars*.105,stk>.02?stk:0);const V=G.visor;if(V){/* while it is a film camera, only one distance is sharp */const f=act&&this.on&&G.cfg.blur!==0?1:0;V.df+=((f?1:0)-V.df)*min(1,dt0*(f?5:3));if(s&&act){const z=s.k==='kill'?cam.position.distanceTo(s.c||cam.position):(()=>{const u=s.t/s.T,F=G.foe.pos;return mix(cam.position.distanceTo(A.set(F.x,F.y+1.45,F.z)),16,sm(.66,.84,u));})();this.fz=mix(this.fz||z,max(.6,z),.35);}const D=G.R.P.lens.uniforms.uDf.value;D.set(max(.5,this.fz||6),2.1*V.df,.013*V.df,0);}}
 }

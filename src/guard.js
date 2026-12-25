@@ -16,7 +16,7 @@ export class Guard{
   drop(p){const s=this.S.get(p);if(!s)return;s.m.kill();s.snd?.stop(.1);const L=this.G.R.lights,i=L.indexOf(s.l);if(i>=0)L.splice(i,1);this.S.delete(p);p.gk=0;}
   clear(){for(const p of[...this.S.keys()])this.drop(p);}
   // may it go up, and does it stay up
-  can(p){const G=this.G,s=this.of(p);return p.alive&&!G.over&&!G.wait&&!p.act&&!p.seq?.length&&s.cd<=0&&p.mana>(p.gon?.5:7)&&!(p.st.freeze>0)&&!(p.hidden>0);}
+  can(p){const G=this.G,s=this.of(p);return p.alive&&!G.over&&!G.wait&&!p.gw&&!p.lock&&!p.act&&!p.seq?.length&&s.cd<=0&&p.mana>(p.gon?.5:7)&&!(p.st.freeze>0)&&!(p.hidden>0);}
   step(dt){const G=this.G;for(const p of[...this.S.keys()])if(!G.players.includes(p))this.drop(p);for(const p of G.players){const s=this.of(p),own=p.isLocal||p.bot;s.cd-=dt;s.t+=dt;s.off+=dt;if(own){const on=!!p.want&&this.can(p);if(on&&!p.gon){/* whoever flutters it up and down gets no gift for luck */s.t=s.off>.55?0:JUST;this.up(p,s);}else if(!on&&p.gon){s.off=0;this.down(p,s);}p.gon=on;if(on&&!(G.paused&&!G.net)){p.mana=Math.max(0,p.mana-HOLD*dt);if(p.isLocal)G.pad.texture(.02,.05+.05*Math.sin(G.t*30),0,.22);}}
       else if(!!p.gon!==!!s.was){s.was=p.gon;if(p.gon){s.t=0;this.up(p,s);}else this.down(p,s);}
       s.k+=((p.gon&&p.alive?1:0)-s.k)*Math.min(1,dt*(p.gon?17:12));if(s.k<.004)s.k=0;p.gk=s.k;this.draw(p,s,dt);}}
