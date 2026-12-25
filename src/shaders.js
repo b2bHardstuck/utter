@@ -100,6 +100,9 @@ in vec2 aEx;
 #ifdef VCOL
 in vec4 aCol;
 #endif
+#ifdef SHARD /* aSc: the middle of the piece, aSb: its bone, two numbers of its own, on a break or not. uSh0: the heart, how much light is inside. uSh1: apart, drawn in, seconds since it burst */
+in vec3 aSc; in vec4 aSb; uniform vec4 uSh0,uSh1; out vec2 vSh; out float vEg; vec3 rod(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
+#endif
 #ifdef GRASS
 float hg(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hg(i),hg(i+vec3(1,0,0)),f.x),mix(hg(i+vec3(0,1,0)),hg(i+vec3(1,1,0)),f.x),f.y),mix(mix(hg(i+vec3(0,0,1)),hg(i+vec3(1,0,1)),f.x),mix(hg(i+vec3(0,1,1)),hg(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -152,6 +155,13 @@ void main(){ vec3 tp=position*uE,nn=normal; vec3 sc=vec3(1.); mat4 M=modelMatrix
 #if defined(USE_SKINNING)&&defined(VCOL) /* skirts, cape and sleeves hang behind the body that carries them */
  { float id=floor(aCol.r*16.+.5); if(id<1.5||abs(id-9.)<.5){ float y=position.y,ax=abs(position.x),h=smoothstep(1.02,.08,y)*step(ax,.5); h=max(h,smoothstep(1.42,.35,y)*smoothstep(-.10,-.19,position.z)*.8); h=max(h,smoothstep(1.42,1.20,y)*smoothstep(.26,.34,ax)*.45); h*=h; float a=position.x*8.+position.z*10.,f=sin(a*1.3-uTime2*7.3+y*5.)*.6+sin(a*2.9+uTime2*11.1+y*9.)*.4; w.xyz+=vec3(uSw.x,uSw.y*1.1,uSw.z)*h+normalize(nn)*h*(uSw.y*.55+f*.030*min(uSw.w,2.2)); } }
  if(uSz.w>.01&&uSz.w!=1.)w.xyz=uSz.xyz+(w.xyz-uSz.xyz)*uSz.w; /* a mage made small or great, from the feet up */
+#ifdef SHARD
+ { mat4 bn=getBoneMatrix(aSb.x); vec3 c=(M*(bindMatrixInverse*(bn*(bindMatrix*vec4(aSc*uE,1.))))).xyz; if(uSz.w>.01&&uSz.w!=1.)c=uSz.xyz+(c-uSz.xyz)*uSz.w; vec3 d=w.xyz-c,ax=normalize(vec3(aSb.y,aSb.z,fract(aSb.y*7.31+aSb.z*3.7))-.5+1e-3),ou=normalize(c-uSh0.xyz+ax*.12);
+   float sp=uSh1.x,k=clamp(uSh1.y*1.45-aSb.z*.45,0.,1.),fl=uSh1.z; k=k*k*k; float an=sp*(aSb.y-.5)*1.5+k*(3.+7.*aSb.y)+fl*(4.+9.*aSb.y);
+   d=rod(d,ax,an); nn=rod(nn,ax,an); c+=ou*sp*(.07+.24*aSb.y); vec3 q=rod(c-uSh0.xyz,vec3(0,1,0),k*2.6)*(1.-k*.97); d*=1.-.72*k; c=uSh0.xyz+q;
+   if(fl>0.){ vec3 v=normalize(ax*1.1+ou*.5+vec3(0,.42,0))*(5.+17.*aSb.z*aSb.z); c=uSh0.xyz+v*(1.-exp(-1.7*fl))/1.7-vec3(0,2.6*fl*fl,0); d=d/.28*(.34+.45*aSb.y)*(1.-smoothstep(.55,1.5+.6*aSb.y,fl)); }
+   w.xyz=c+d; vEg=aSb.w; vSh=vec2(uSh0.w,uSh0.w*(.55*sp+2.2*k+(fl>0.?2.6*exp(-fl*1.5):0.))); }
+#endif
 #endif
 #ifdef GRASS /* bends in gusts that travel over the field, away from feet and blasts, and stays down where it was trodden or burnt */
  { float cls=floor(vEx.y*8.),t=vEx.x*vEx.x,hv=length(aSd); vec3 rt=M[3].xyz; float far=length(cameraPosition-w.xyz); w.xyz+=R*(aSd*sc.x)*(hv>0.&&cls!=3.?max(1.,far*.00105/(hv*sc.x)):1.);
@@ -184,6 +194,9 @@ uniform float uSeaY;
 uniform sampler2DArray uA,uNr; uniform sampler2D uMarks; uniform float uMk; uniform vec4 uDam,uDam2; uniform float uVM,uRain,uE1,uFoot,uChg,uDis;
 uniform vec3 cA,cB,cE; uniform vec4 pM,pS,pD; // pM: texLayer, scale, rough, metal | pS: crack, fresnelGlow, flow, noiseMix | pD: dissolve, glowMul, alphaish, pattern
 in vec3 vL,vNo,vW,vN; in vec4 vI; in vec2 vEx; flat in mat3 vR; flat in float vSc; uniform int uWd;
+#ifdef SHARD
+in vec2 vSh; in float vEg;
+#endif
 struct S{vec3 c;float h;vec3 n;float r;};
 #ifdef MOB
 /* one side, or two where they meet; how blurred a texture has to be is worked out once */
@@ -323,6 +336,9 @@ void main(){
   }
   else { al=vec3(.003); ro=1.; }
   al*=ao; em*=mix(.5,1.,ao);
+#ifdef SHARD /* light in the breaks, and the inside of every piece is nothing but light */
+  float n7=fbm3(vL*26.),cw=.004+.012*smoothstep(.35,.7,fbm3(vL*9.))*min(vSh.x+.25,1.3),ed=abs(vEg)+(n7-.5)*.022,ck=smoothstep(cw,cw*.25,ed),gw=exp(-max(ed,0.)*38.); vec3 hc=cE/max(max(max(cE.r,cE.g),cE.b),.01); em+=hc*(ck*4.2*vSh.x+gw*.42*vSh.x*vSh.x+vSh.y*(gl_FrontFacing?.20+.5*n7*n7:2.4)); al*=1.-.6*sat(vSh.y*.5);
+#endif
 #if MATID==7
   if(uDis>0.){float d=fbm3(vW*5.)*.9+.05;if(d<uDis)discard;em+=cE*26.*smoothstep(.09,0.,d-uDis);}
 #endif
