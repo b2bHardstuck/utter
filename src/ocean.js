@@ -30,7 +30,7 @@ export class Ocean{
   // something strikes the water. r: how wide, s: how hard (up or down), in metres
   hit(x,z,r,s){if(this.qu.length<40)this.qu.push([x,z,max(r,this.E/this.n*1.7),cl(s,-.5,.5)]);this.W?.shove(x,z,r,s);}
   calm(){this.first=1;this.qu.length=0;}
-  step(dt,wind){const R=this.R,U=R.U,wv=U.uWind.value;this.E=U.uGR.value.x*.25;this.t+=dt;this.raise(wind,wv.x,wv.y,this.U===null?1:min(1,dt*.16));this.U=wind;
+  step(dt,wind){const R=this.R,U=R.U,wv=U.uWind.value;this.E=U.uGR.value.x*.25;this.t+=dt;this.raise(wind,wv.x,wv.y,this.U===null?1:min(1,dt*.16));this.U=wind;if(!R.water.visible){/* no sea, no waves */this.both=1;this.acc=0;return;}
     for(let c=0;c<2;c++){if(R.mob&&!this.both&&(R.frame&1)!==c)continue;const M=this.m[c],W=this.w[c];for(let i=0;i<NW;i++){const m=M[i];m.p=(m.w*this.t+m.ph)%(2*PI);W[i].set(m.kx,m.kz,m.a,m.p);}const s=R.P.swell.uniforms;s.uW.value=W;s.uL.value=LEN[c];R.draw(R.P.swell,this.oc[c]);}
     this.both=0;if(this.first){this.first=0;for(const t of this.rp){R.r.setRenderTarget(t);R.r.setClearColor(0,0);R.r.clear(true,false,false);}}
     this.acc=min(this.acc+dt,.034);const q=R.P.ripple.uniforms;const st=R.mob?1/30:1/60;q.uSp.value.set(this.E,this.n,st,0);while(this.acc>=st*.98){this.acc-=st;for(let i=0;i<NS;i++){const e=this.qu.shift();if(e)this.src[i].set(...e);else this.src[i].set(0,0,1,0);}q.tP.value=this.rp[this.k].texture;this.k^=1;R.draw(R.P.ripple,this.rp[this.k]);}if(this.acc<0)this.acc=0;U.uRip.value=this.rp[this.k].texture;}
