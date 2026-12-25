@@ -1,5 +1,5 @@
 // Getting a picture on every machine that can give one: patient about graphics start-up, honest about what went wrong, able to recover.
-export const VER='251225L';
+export const VER='251225M';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Downloads get three chances. A page that dies because of one dropped request is no page.
 export async function grab(u,o){let e;for(let i=0;i<4;i++){try{const r=await fetch(u,o);if(r.ok)return r;e=new Error('Missing '+String(u).split('/').pop()+' ('+r.status+')');if(r.status===404&&i>0)break;}catch(x){e=new Error('Lost the connection while loading '+String(u).split('/').pop());}await sleep(400*2**i);}throw e;}
