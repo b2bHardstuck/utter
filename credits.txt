@@ -1,0 +1,22 @@
+UTTER: credits and licences
+
+Made for this game in Blender (scripts in /blender): masonry kit, statue, tracery, braziers, banners, cliffs, crags, 79 spell objects, arena parts (steps, piers, standing stones, tombs, obelisks, fences, lamps, colossal hand, head and sword, timber, grass), the mage (robe, hood and sleeves from cloth simulations, carved mask, belt, boots, gloves), wand, and the fire, explosion and smoke simulations.
+Trained for this game: the spell-understanding network (scripts in /train). Word vectors derived from minishlab/potion-base-8M (MIT).
+
+Another 24 spell objects start from the NetForge low-poly library (CC0) and were re-sculpted in Blender.
+Speech recognition: OpenAI Whisper base, ONNX conversion by Xenova (Apache-2.0), run with ONNX Runtime Web (MIT). Speech decoder, word model and accent layer made for this game; the accent layer learned from speech made with Kokoro-82M (Apache-2.0).
+Engine libraries: three.js (MIT), Rapier (Apache-2.0), PeerJS (MIT).
+
+Typefaces: Grenze and Grenze Gotisch by Omnibus-Type (SIL Open Font License 1.1).
+
+Textures (CC0): Poly Haven and ambientCG scans, taken from the PlayCanvas engine and three.js example assets, regraded for this game.
+Sky (CC0): Poly Haven "Evening Road 01 (Pure Sky)", from the Babylon.js asset library.
+Water normal map and wood photograph: three.js example assets.
+Hand base mesh: WebXR Input Profiles generic hand (MIT). Body skeleton, finger shapes and walk, run and idle motion: Mixamo "X Bot", from three.js example assets.
+
+Sound (layered and remastered from):
+- SFX Kit by Wyzowl (CC0)
+- CC0 sound collections (public domain dedication) by rubberduck, Kenney, NazdyNate, MadameBerry, CaptSubtle, bb, Maximiliano Stradex and the Warfork team, gathered in lavenderdotpet/CC0-Public-Domain-Sounds: blasts, stone, glass, metal, wood, water, cloth, footsteps, creatures, cello, gongs
+- 172 field recordings from freesound.org, each released as CC0 by its author, found through the ESC-50 index: 1pjladd2, Adam_N, AngryAdam, AntumDeluge, Bansemer, BranRainey, C_Rogers, Carlvus, DSPena, Dwums96, EagleStealthTeam, Elfman-Rox, Everard, Filipe Chagas, Josh Herman, Kuroseishin, LanDub, LeoDeSafo, MentalSanityOff, Millavsb, MrAuralization, Nic3_one, Ohrwurm, Ovaltine Vortex, Q.K., RTFS, ReadeOnly, Reitanna, Ryding, ST303, Sclolex, SoundCollectah, Swoboman87, UncleSigmund, Vurca, Walter_Odington, Zabuhailo, Zbylut, adneonlux, alienistcog, antwash, arseniiv, audione, avrahamy, beansqueso31, chrscrwfrd18, cidchili, cloudyeyetavern, conleec, cpttatosa, cynical, daveincamas, dwareing, edhutschek, eliasheuninck, fatbass, fauxpress, felix.blume, finalCrystine, fultron12, fuzzpapi, galeku, gevaroy, guilleADRV, harleto, heifara, hybu, jamesrodavidson, jareilly, justingregoire, kangaroovindaloo, kd_jack, keweldog, kijjaz, kingsrow, klangfabrik, kslagerman, kyles, l3ardoc, laribum, life_interconnected, lucaslara, m1a2t3z4, maphill, mariiao2, mcroce, melarancida, monotraum, morosopher, movethemoon, needforsuv, ngruber, nickrave, nigelcoop, pepv, photog123, quiteretarded, rafael45, raoul_slayer, rayjensen, sagetyrtle, squashy555, stair, stijnjobse, tcrocker68, tec studios, thaighaudio, timgormly, toiletrolltube, urupin, vhlam, vibe_crc, wentzelj, willstepp, xavimuse
+- Blanket sound library: wind by felix.blume (CC0), stream by gluckose (CC0), fireplace by ezwa (public domain)
+- Moodist sound library (CC0 and Pixabay Content Licence)
