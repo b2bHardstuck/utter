@@ -219,7 +219,13 @@ vec3 lin(vec3 c){return c*c*(c*.305306+.682171)+c*.0125;}
 vec2 ripple(vec2 p){vec2 g=vec2(0);for(int k=0;k<2;k++){vec2 q=p*(k==0?1.9:3.1)+float(k)*7.3;vec2 c=floor(q);for(int y=-1;y<=0;y++)for(int x=-1;x<=0;x++){vec2 i=c+vec2(x,y);float r=h31(vec3(i,float(k)));float tt=uTime*(1.1+.5*r)+r*9.;float f=fract(tt);vec2 o=i+.5+.5*vec2(h31(vec3(i,floor(tt))),h31(vec3(i.yx,floor(tt)+3.)));vec2 d=q-o;float l=length(d);g+=d/max(l,.01)*sin((l-f*1.1)*34.)*exp(-abs(l-f*1.1)*13.)*(1.-f)*(1.-f);}}return g;}
 void main(){
  vec3 n=normalize(vN),no=normalize(vNo); if(!gl_FrontFacing){n=-n;no=-no;} vec3 V=normalize(uCam-vW); float dist=length(uCam-vW);
- vec3 al=vec3(.5),em=vec3(0); float ro=.8,me=0.,wetK=0.; vec4 st=textureLod(uState,(vW-uOG)/(uGR*.25),0.);
+ vec3 al=vec3(.5),em=vec3(0); float ro=.8,me=0.,wetK=0.; 
+#if MATID==7 /* whoever walks over burnt ground does not become burnt ground: a mage carries his own marks (uDam) */
+ vec4 st=vec4(0);
+#else
+ vec4 st=textureLod(uState,(vW-uOG)/(uGR*.25),0.);
+#endif
+
  if(uMat==0){ // ---- weathered masonry
   float sd=vI.x; vec3 p=vL*.62+sd*17.3; S s=tri(0.,p,no,5.); if(dist<8.&&NEAR(3.)){ /* close up the hollows really lie deeper than the edges */ vec3 vl=V*vR; float f=max(dot(vl,no),.32); vec3 sl=(vl-no*dot(vl,no))/f; p-=sl*(.62-s.h)*.030*sat(1.6-dist*.2); s=tri(0.,p,no,5.); } vec3 nd=s.n; if(NEAR(9.)){S d=tri(0.,vL*2.7+sd*5.,no,5.);nd=normalize(nd+(d.n-no)*.55*sat(1.6-dist*.18));s.h=mix(s.h,d.h,.3);}
   al=lin(s.c)*(.72+.5*h11(sd*3.7))*mix(vec3(1.06,1.,.92),vec3(.93,.99,1.04),h11(sd*9.1)); float cav=vEx.x,fr=vEx.y;
@@ -335,6 +341,8 @@ void main(){
 #endif
   }
   else { al=vec3(.003); ro=1.; }
+  /* power on its way to the wand: it shows through skin, leather and cloth as light in fine branching lines, and runs along them */
+  if(uChg>.17&&id!=7&&id!=12&&id!=10){ float g=sat((uChg-.15)*1.05); vec3 k=q*(uVM>.5?vec3(1.,1.,.55):vec3(.62,.40,.62)); float v1=abs(fbm3(k*19.+3.)-.5),v2=abs(fbm3(k*47.+9.)-.5),al1=uVM>.5?vL.z:abs(q.y-1.25)*.9; float reach=smoothstep(0.,.10,g*(uVM>.5?.72:1.5)-al1+.06); float w1=clamp(fwidth(v1)*1.2,.0012,.012),w2=clamp(fwidth(v2)*1.1,.0012,.012),ve=(1.-smoothstep(w1*.3,w1,v1))+.6*(1.-smoothstep(w2*.3,w2,v2))*smoothstep(.14,.03,v1)+.10*exp(-v1*70.),ru=.30+1.1*pow(.5+.5*sin(al1*34.+uTime*15.),4.); vec3 mg=pow(max(cE,vec3(.015)),vec3(1.5)); em+=mg*g*g*reach*ve*ru*(uVM>.5?3.4:4.6); em+=mg*g*g*reach*.035*exp(-al1*5.); }
   al*=ao; em*=mix(.5,1.,ao);
 #ifdef SHARD /* light in the breaks, and the inside of every piece is nothing but light */
   float n7=fbm3(vL*26.),cw=.004+.012*smoothstep(.35,.7,fbm3(vL*9.))*min(vSh.x+.25,1.3),ed=abs(vEg)+(n7-.5)*.022,ck=smoothstep(cw,cw*.25,ed),gw=exp(-max(ed,0.)*38.); vec3 hc=cE/max(max(max(cE.r,cE.g),cE.b),.01); em+=hc*(ck*4.2*vSh.x+gw*.42*vSh.x*vSh.x+vSh.y*(gl_FrontFacing?.20+.5*n7*n7:2.4)); al*=1.-.6*sat(vSh.y*.5);
@@ -488,7 +496,7 @@ export const DOWN = `out vec4 o;in vec2 vUv;uniform sampler2D t;uniform vec2 px;
 export const UP = `out vec4 o;in vec2 vUv;uniform sampler2D t,t2;uniform vec2 px;uniform float uK;void main(){vec3 c=vec3(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=textureLod(t,vUv+vec2(x,y)*px*1.1,0.).rgb*(x==0?2.:1.)*(y==0?2.:1.);o=vec4(mix(textureLod(t2,vUv,0.).rgb,c/16.,uK),1.);}`;
 export const EXPO = `out vec4 o;uniform sampler2D t,h;uniform float dt,uKey;void main(){float l=0.,w=0.;for(int y=0;y<6;y++)for(int x=0;x<8;x++){vec2 u=(vec2(x,y)+.5)/vec2(8,6);float k=1.-.6*length(u-.5);float q=lum(textureLod(t,u,0.).rgb);if(bad(q))q=.1;l+=log(clamp(q,.002,1e3))*k;w+=k;}float a=exp(l/w);float e=clamp(.135*uKey/a,.42,2.2);float p=texelFetch(h,ivec2(0),0).r;if(bad(p)||!(p>0.)||p>9.)p=e;o=vec4(mix(p,e,1.-exp(-dt*(e<p?3.2:1.1))));}`;
 export const FINAL = /* glsl */`
-out vec4 o; in vec2 vUv; uniform sampler2D tC,tB,tE,tS; uniform vec4 uMV,uCn; uniform vec2 uFull,uOut; uniform float uHurt,uFade,uSharp; uniform vec3 uHC2;
+out vec4 o; in vec2 vUv; uniform sampler2D tC,tB,tE,tS; uniform vec4 uMV,uCn; uniform vec2 uFull,uOut; uniform float uHurt,uFade,uSharp,uDk; uniform vec3 uHC2;
 vec3 agx(vec3 v){const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104);v=m*v;v=clamp(log2(max(v,1e-10)),-12.47393,4.026069);v=(v+12.47393)/16.5;vec3 x2=v*v,x4=x2*x2;v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
  float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.26,1.24,1.22)); v=l+(v-l)*1.0; float l2=dot(v,vec3(.2126,.7152,.0722)); v=max(l2+1.24*(v-l2),0.); const mat3 n=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116);return n*v;}
 void main(){ float asp=uFull.x/uFull.y; vec2 u=vUv; vec2 c=u-.5;
@@ -514,7 +522,7 @@ void main(){ float asp=uFull.x/uFull.y; vec2 u=vUv; vec2 c=u-.5;
  { vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float x=float(i); vec3 q=textureLod(tS,u+vec2(x*.030+sign(x)*x*x*.0016,0.),0.).rgb; if(!bad(q))st+=max(min(q,vec3(40.))-1.5/ex,0.)*exp(-abs(x)*.36); } st=mix(st,lum(st)*vec3(.55,.72,1.),.45); vec3 gh=vec3(0.); for(int i=0;i<3;i++){ vec2 g=.5-c*(.45+.55*float(i)); vec3 q=textureLod(tS,g,0.).rgb; float f=smoothstep(.62,.15,length(g-.5)); if(!bad(q))gh+=max(min(q,vec3(30.))-2.6/ex,0.)*f*(i==0?vec3(1.,.55,.30):i==1?vec3(.35,.8,.6):vec3(.5,.45,1.)); } s+=(st*.030+gh*.0028)*uCn.y; }
  #endif
  { /* the eye adapts to every part of a picture on its own: caves open up, fires keep their shape */ float lb=lum(tb)*.5+lum(textureLod(tS,u,0.).rgb)*.5; if(!bad(lb))ex*=clamp(pow(max(lb*ex,.004)/.20,-.20),.74,1.62); }
- s*=ex*1.12; float vg=1.-dot(c,c)*.78; s*=vg; s=agx(s); s=mix(s,s*s*(3.-2.*s),.22);
+ s*=ex*1.12; float vg=1.-dot(c,c)*.78; /* while power is being gathered the rest of the world steps back */ vg*=1.-uDk*(.16+.62*smoothstep(.10,.75,length(c))); s*=vg; s=agx(s); s=mix(s,s*s*(3.-2.*s),.22);
  float l=lum(s); s=mix(s,s*vec3(.93,1.,1.09),(1.-l)*.35); s=mix(s,s*vec3(1.05,1.,.94),l*.4); s=mix(s,vec3(l*.7,l*.1,l*.08)+vec3(.16,0.,0.)*dot(c,c),uHurt*smoothstep(.12,.62,length(c))); 
  /* the instant of a great blow: the colour goes out of the film and the shadows close, for two or three pictures */ if(uCn.w>.01){ float l3=lum(s),k=smoothstep(.05,.66,l3); vec3 im=mix(vec3(.012,.013,.018),vec3(.93,.92,.88),k*k*(1.6-.6*k)); im=mix(im,s*1.05,.22); s=mix(s,im,uCn.w*.78*(.55+.45*smoothstep(.02,.40,length(c)))); }
  float g=(texelFetch(uBlue,ivec2(mod(gl_FragCoord.xy+float(uFrame)*vec2(5.3,7.1),128.)),0).r-.5); s+=g*(.018+.010*(1.-l)); s*=smoothstep(.5-uCn.z,.5-uCn.z-.0015,abs(vUv.y-.5)); o=vec4(sat3(s)*uFade,1.); }
@@ -562,7 +570,7 @@ layout(location=0) in vec3 position; in vec3 normal; in vec2 uv; uniform mat4 mo
 void main(){ vec3 p=position; if(uKind==2||uKind==5){float n=fbm3(p*3.+uTime*uQ.w);p+=normal*(n-.5)*uQ.z;} vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vU=uv; vec4 v=viewMatrix*w; vZ=-v.z; gl_Position=projectionMatrix*v; }
 `;
 export const RF = /* glsl */`
-out vec4 o; in vec2 vU; in vec3 vW,vN; in float vZ; uniform int uKind; uniform vec4 uQ; uniform vec3 cA,cE; uniform float uI,uAl; uniform sampler2D g2; uniform vec2 uTr;
+out vec4 o; in vec2 vU; in vec3 vW,vN; in float vZ; uniform int uKind; uniform vec4 uQ; uniform vec3 cA,cE; uniform float uI,uAl; uniform sampler2D g2,g0; uniform vec2 uTr;
 float sgd(vec2 p,vec2 a,vec2 b){vec2 q=p-a,e=b-a;return length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.));}
 void main(){ float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2,0))),0).a; if(z<=0.)z=1e4; if(uKind!=14&&vZ>z+.02)discard; float soft=sat((z-vZ)*3.); vec3 V=normalize(uCam-vW); vec3 c=vec3(0); float a=0.; float f=abs(dot(normalize(vN),V));
  if(uKind==0){ float x=abs(vU.x*2.-1.); float core=exp(-x*x*38.),gl=exp(-x*x*5.)-.0067; c=(vec3(1.)*max(max(cE.r,cE.g),cE.b)*core*1.4+cE*max(gl,0.)*.55)*uI*uAl; }
@@ -574,6 +582,7 @@ void main(){ float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2
  else if(uKind==10){ /* smoke that rises from one spot: threads that wind around each other and thin out */ float x=vU.x*2.-1.,t=vU.y,y=t*uQ.y-uQ.x; float n=fbm3(vec3(x*.9+uQ.z,y,uTime*.10+uQ.z)),m=fbm3(vec3(x*2.6+n*2.4,y*2.3,uTime*.16+uQ.z*3.)); float w1=smoothstep(.26+.3*t,0.,abs(x*.80+(n-.5)*1.9)),w2=smoothstep(.17+.2*t,0.,abs(x*.80-(m-.5)*1.7-.12)); a=(w1*(.30+.9*m)+w2*.55+.16*smoothstep(1.,.1,abs(x)+(n-.5)*.8))*smoothstep(1.,.72,abs(x))*smoothstep(0.,.04,t)*smoothstep(1.,.45,t)*uQ.w*uAl; vec3 l=uSunC*.12+uAmb*1.05; for(int i=0;i<uN;i++){vec3 d=uLP[i].xyz-vW;float d2=dot(d,d);l+=uLC[i].rgb*.20*sat(1.-sqrt(d2)/uLC[i].w)/(d2+.6);} c=cA*l*(.55+.9*m)*a+cE*a*smoothstep(.035,0.,t)*uI; soft=sat((z-vZ)*3.)*sat((vZ-.10)*3.); }
  else if(uKind==11){ /* the soul: a small cold fire that needs no wood */ vec2 q=vU*2.-1.; float t=uTime,y=q.y*.5+.5; float n=fbm3(vec3(q.x*2.2,q.y*1.8-t*1.9,uQ.z+t*.3)),m=fbm3(vec3(q*5.2+vec2(n*2.,-t*3.1),uQ.z+t*.5)); float wd=mix(.74,.10,pow(y,.7))*(.55+.9*n),fl=smoothstep(wd,wd*.2,abs(q.x+(n-.5)*1.5*y))*smoothstep(0.,.18,y)*smoothstep(1.,.42,y+(m-.5)*.6); vec2 e=(q-vec2(0.,-.36))*vec2(1.9,2.4); float core=exp(-dot(e,e)*2.4),halo=max(exp(-dot(q+vec2(0.,.3),q+vec2(0.,.3))*3.2)-.045,0.)*smoothstep(1.,.7,max(abs(q.x),abs(q.y))); c=(pow(max(cE,vec3(.02)),vec3(1.4))*fl*(.4+1.5*m)*2.4+mix(cE,vec3(1.),.5)*core*1.9*(.75+.4*m)+cE*halo*.5)*uI*uAl; a=0.; soft=sat((z-vZ)*12.+.6); }
  else if(uKind==14){ /* cracks laid onto whatever the ground is made of: the point behind this pixel is looked up, not the plane itself. uQ: seed, radius, heat, how far they have run; cA: the middle */
+  { float w0=texelFetch(g0,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g0,0))),0).a; if(w0>.4&&w0<.8)discard; /* a boot is not ground */ }
   vec3 wp=uCam+(vW-uCam)*(z/max(vZ,.001)); vec2 q=(wp.xz-cA.xz)/uQ.y; float r=length(q); if(r>1.25||abs(wp.y-cA.y)>.75)discard; /* only what lies flat splits: no robe, no wall */ vec3 fl0=normalize(cross(dFdx(wp),dFdy(wp))); if(abs(fl0.y)<.62)discard; float sd=uQ.x; q+=(vec2(vn(vec3(q*7.,sd)),vn(vec3(q*7.+9.,sd+3.)))-.5)*.07; r=length(q);
   /* the way stone breaks under a blow: plates that are small in the middle and wide outside, found in the space of angle and distance */
   vec2 g=vec2(atan(q.y,q.x)/6.28318*11.,log(r+.07)*2.5+sd),ip=floor(g),fp=g-ip; float f1=9.,f2=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 b=vec2(x,y),ci=vec2(mod(ip.x+b.x,11.),ip.y+b.y); vec2 h=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3)))+sd)*4375.85); float e=length(b+.12+.76*h-fp); if(e<f1){f2=f1;f1=e;}else if(e<f2)f2=e; }
