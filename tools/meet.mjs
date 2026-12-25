@@ -58,5 +58,12 @@ if(only.includes('c')){const A=await mk(U+q),B=await mk(U+q);await near(A);await
  await A.evaluate(()=>{__utter.hurt(__utter.foe,20,{by:__utter.me,kb:{x:12,y:8,z:0,multiplyScalar(){}}});});await B.evaluate(()=>{__utter.hurt(__utter.me,20,{by:__utter.foe,kb:{x:12,y:8,z:0,multiplyScalar(){}}});});await S(1500);await see('B thrown');
  await B.evaluate(()=>{__utter.hurt(__utter.me,500,{by:__utter.foe,raw:1});});await S(900);await see('B falls');await S(7000);await see('next round');await A.close();await B.close();}
 
+// two islands: the same place for both, the same sea, and what happens to someone who falls into it
+if(only.includes('i')){const A=await mk(U+q),B=await mk(U+q);for(const p of[A,B])await p.evaluate(()=>{__utter.cfg.isle=1;__utter.cfg.size='large';__utter.S();});await near(A);await click(A,'#near button');await W(B,'__utter.askd');await click(B,'#iGo');console.log('i',await duel(A),await duel(B));
+ for(const p of[A,B])await p.evaluate(()=>{const G=__utter;window.ERR=[];addEventListener('error',e=>ERR.push(e.message));window.L=[];G.noLock=true;G.voice.state='none';G.skip=1;setInterval(()=>G.tick(1/30),33);const f=G.plunge.bind(G);G.plunge=(p,s)=>{L.push('splash');f(p,s);};});await W(A,'!__utter.wait');await W(B,'!__utter.wait');
+ const see=async n=>{for(const [k,p] of[['A',A],['B',B]])console.log('  ',n,k,await p.evaluate(()=>{const G=__utter,W=G.W,v=p=>p.pos.toArray().map(x=>+x.toFixed(1)).join(',');return JSON.stringify([G.spec,W.baseN,W.reach,'me '+v(G.me)+' '+(G.me.hp|0),'foe '+v(G.foe)+' '+(G.foe.hp|0),L.splice(0),ERR]);}));};await see('start');
+ await A.evaluate(()=>{const m=__utter.me,s=__utter.W.A.spawns[m.id];m.pos.set(s[0]*.2,1,s[1]*.2);m.vel.set(0,0,0);});await S(2600);await see('A fell into the sea');
+ await A.evaluate(()=>{const G=__utter,m=G.me,f=G.foe,e=m.eye(),T=f.pos;m.yaw=Math.atan2(-(T.x-e.x),-(T.z-e.z));m.pitch=Math.atan2(T.y+1-e.y,Math.hypot(T.x-e.x,T.z-e.z));m.look();G.speak('meteor');});await S(4500);await see('meteor across');await A.close();await B.close();}
+
 if(only.includes('7')){const A=await mk(U,'no');await S(1000);await click(A,'#bDuel');await S(500);console.log('7 public link on Claude',await st(A));await shot(A,'h_no');await A.close();}
 await b.close();process.exit(0);
