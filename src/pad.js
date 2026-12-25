@@ -3,7 +3,7 @@ const DZ=.14,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const stick=(x,y,ex)=>{const m=Math.hypot(x,y);if(m<DZ)return[0,0,0];const k=Math.min(1,(m-DZ)/(1-DZ-.04)),r=k**ex/m;return[x*r,y*r,k];};
 const NAMES={xbox:{rt:'RT',lt:'LT',rb:'RB',lb:'LB',a:'A',b:'B',y:'Y',st:'Menu'},ps:{rt:'R2',lt:'L2',rb:'R1',lb:'L1',a:'✕',b:'○',y:'△',st:'Options'},sw:{rt:'ZR',lt:'ZL',rb:'R',lb:'L',a:'B',b:'A',y:'X',st:'+'}};
 export class Pad{
-  constructor(G){this.G=G;this.on=false;this.id=-1;this.b=new Array(18).fill(false);this.lx=this.ly=0;this.run=false;this.jump=false;this.focus=0;this.sx=this.sy=0;this.hits=[];this.tex=[0,0,0,0];this.nextFx=0;this.vib='';this.rep=0;this.turn=0;this.pick=-1;
+  constructor(G){this.G=G;this.t=NAMES.xbox;this.on=false;this.id=-1;this.b=new Array(18).fill(false);this.lx=this.ly=0;this.run=false;this.jump=false;this.focus=0;this.sx=this.sy=0;this.hits=[];this.tex=[0,0,0,0];this.nextFx=0;this.vib='';this.rep=0;this.turn=0;this.pick=-1;
     addEventListener('gamepadconnected',e=>{this.id=e.gamepad.index;this.kind(e.gamepad.id);this.G.padUI();});addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index!==this.id)return;const was=this.on;this.id=-1;this.use(false);this.G.padUI();if(was&&this.G.playing&&!this.G.paused){this.G.pause();}});
     for(const t of['mousedown','keydown'])addEventListener(t,e=>{if(e.isTrusted!==false||!this.on)this.use(false);},true);let mv=0,mt=0;addEventListener('mousemove',e=>{const n=performance.now();if(n-mt>250)mv=0;mt=n;mv+=Math.abs(e.movementX)+Math.abs(e.movementY);if(mv>(this.G.playing&&!this.G.paused?60:3)){mv=0;this.use(false);}},true);}
   kind(id){this.t=/054c|dual ?(sense|shock)|playstation|ps[345]/i.test(id)?NAMES.ps:/057e|nintendo|switch|joy-?con/i.test(id)?NAMES.sw:NAMES.xbox;}

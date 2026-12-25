@@ -46,7 +46,8 @@
    "shield of fire",
    "the floor is lava",
    "set my wand on fire",
-   "a sword of fire"
+   "a sword of fire",
+   "stream of fire"
   ]
  },
  {
@@ -94,7 +95,8 @@
    "heal me",
    "freeze the ground",
    "silence him",
-   "a sword of ice"
+   "a sword of ice",
+   "a throwing shield"
   ]
  },
  {
@@ -236,7 +238,8 @@
    "teleport",
    "drain his mana",
    "steal his spell",
-   "a blade of shadow"
+   "a blade of shadow",
+   "scythe of shadow"
   ]
  },
  {
@@ -286,7 +289,8 @@
    "make him heavy as stone",
    "chain us together",
    "ball and chain of stone",
-   "grab that stone"
+   "grab that stone",
+   "a hammer in my hand"
   ]
  },
  {
