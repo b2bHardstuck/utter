@@ -107,6 +107,7 @@ select{font-size:18px;color:var(--bone);background:rgba(9,8,12,.45);border:0;bor
 #type{position:absolute;left:50%;bottom:112px;translate:-50% 0;pointer-events:auto;border-radius:9px}
 #type input{width:min(560px,84vw);min-height:56px;border:0;background:none;font-size:24px;padding:0 20px;outline:0;user-select:text}#type input::placeholder{color:rgba(236,228,212,.62)}
 #net{position:absolute;right:30px;bottom:30px;font-size:17px;color:var(--dim);text-shadow:0 1px 6px #000}
+#vc{position:absolute;right:98px;bottom:25px;display:flex;align-items:center;gap:9px;color:var(--dim);filter:drop-shadow(0 1px 4px #000)}#vc[hidden]{display:none}#vc .i{width:23px;height:23px;transition:color .12s}#vc .th{opacity:0;transition:opacity .2s;color:var(--flame)}#vc.says .th{opacity:1}#vc.me .mi{color:var(--pale)}#vc .sl{display:none}#vc.off .sl,#vc.no .sl{display:inline}#vc.no{opacity:.55}
 #tools{position:fixed;right:22px;top:20px;display:flex;padding:4px;gap:1px;border-radius:10px;z-index:3;opacity:0;visibility:hidden;transition:opacity .3s}#tools.on{opacity:1;visibility:visible}
 #tools button{height:40px;min-width:42px;padding:0 9px;border-radius:7px;display:flex;align-items:center;gap:6px;transition:background .2s}#tools button:hover{background:rgba(236,228,212,.16)}
 #hF[hidden]{display:none}#hF .fb,#hF.on .fa{display:none}#hF.on .fb{display:inline}#tools kbd{font:600 15px/1 Grenze,serif;color:var(--dim)}body.pad #tools kbd,body.home #tools kbd{display:none}
@@ -149,7 +150,7 @@ body.pad{cursor:none}body.pad .sel{box-shadow:0 0 0 2px var(--flame),0 0 22px rg
  <div id="top"><div id="score" role="img" aria-label="Score"><span class="you"><em></em><em></em><em></em></span><span class="foe"><em></em><em></em><em></em></span></div><div class="v foe" id="fh"><u></u><i></i></div></div>
  <div id="me"><div class="v" id="hp"><u></u><i></i></div><div id="mb"><div class="v" id="mp" role="meter" aria-label="Mana"><u></u><i></i><b id="mt"></b></div><output id="mn">100</output></div></div>
  <div id="wheel" aria-hidden="true"><svg id="rose" viewBox="-240 -240 480 480"></svg></div><div id="book" aria-hidden="true"></div>
- <div id="big"></div><div id="foeSay"></div><div id="net"></div><div id="count" aria-live="assertive"></div>
+ <div id="big"></div><div id="foeSay"></div><div id="net"></div><div id="vc" hidden aria-hidden="true"><svg class="i th" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/></svg><svg class="i mi" viewBox="0 0 24 24"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="sl" d="M4 4l16 16"/></svg><kbd class="cap">X</kbd></div><div id="count" aria-live="assertive"></div>
  <div id="say" class="off"><div id="wavez"></div><span id="txt"></span><small id="sub"></small></div>
  <form id="type" class="glass" hidden><input id="spell" maxlength="140" autocomplete="off" placeholder="Type any spell, then Enter"></form>
 </div>
@@ -172,6 +173,8 @@ body.pad{cursor:none}body.pad .sel{box-shadow:0 0 0 2px var(--flame),0 0 22px rg
  <div class="row" id="rF" hidden><span>Screen</span><div class="seg" role="group" aria-label="Screen"><button data-f="0">Window</button><button data-f="1">Full screen</button></div></div>
  <div class="row"><span>Picture</span><div class="seg" id="sQ"><button data-q="auto">Auto</button><button data-q="low">Low</button><button data-q="mid">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div></div>
  <div class="row"><span>Volume</span><output id="oV"></output><input type="range" id="sV" min="0" max="100" aria-label="Volume"></div>
+ <div class="row" data-web><span>Your friend hears you</span><div class="seg" role="group" aria-label="Your friend hears you"><button data-m="1">Always</button><button data-m="0">Never</button></div></div>
+ <div class="row" data-web><span>Your friend’s voice</span><output id="oF"></output><input type="range" id="sF" min="0" max="150" aria-label="Your friend’s voice"></div>
  <div class="row"><span>Look speed</span><output id="oL"></output><input type="range" id="sL" min="20" max="250" aria-label="Look speed"></div>
  <div class="row" id="rP" hidden><span>Vibration</span><output id="oR"></output><input type="range" id="sR" min="0" max="100" aria-label="Vibration"></div>
  <div class="row" id="rQ" hidden><span id="oX" style="font-weight:400">Check that you can feel it</span><button id="rT" class="chip">Test vibration</button></div>

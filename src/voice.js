@@ -29,7 +29,8 @@ export class Voice{
   peek(){if(this.on||this.busy||this.fixed()||!this.side?.length)return;const T=[this.main,...this.side].map(m=>({...m.s,m})),most=Math.max(...T.map(a=>a.spoke));if(most<14)return;const b=this.judge(T);for(const a of T)a.m.mark(0);if(b)this.promote(b);}
   async inputs(){return inputs();}
   // a second, filtered copy for the rival's loudspeaker, so nobody hears themselves back
-  async talk(){try{if(this.tk&&this.tkId!==this.main?.id){this.tk.getTracks().forEach(t=>t.stop());this.tk=null;}this.tkId=this.main?.id;if(this.main?.id)this.tk=this.tk||await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:this.main.id},echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}catch{}return this.tk||this.stream;}
+  async talk(){try{if(this.tk&&this.tkId!==this.main?.id){this.tk.getTracks().forEach(t=>t.stop());this.tk=null;}this.tkId=this.main?.id;if(this.main?.id)this.tk=this.tk||await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:this.main.id},echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}catch{}return this.tk||(this.tk=this.stream?.clone());}
+  quiet(){this.tk?.getTracks().forEach(t=>t.stop());this.tk=null;}
   // first use of platform dictation asks for consent, so it has to happen on a plain click, before the game takes the mouse
   async consent(){if(!this.d||this.okd)return true;try{await this.d.start();this.okd=true;await this.d.stop().catch(()=>{});return true;}catch(e){this.why=e?.code||e?.name||String(e);return false;}}
   async alt(){try{const d=window.claude?.use&&await Promise.race([window.claude.use('dictation'),new Promise(r=>setTimeout(()=>r(null),6000))]);if(d){this.d=d;this.state='dictation';d.onPartial(({text})=>{this.live=text;this.spoke=9;this.last=performance.now();this.cb.partial?.(text);});d.onFinal(({text})=>{this.spoke=9;this.last=performance.now();this.fin=((this.fin||'')+' '+text).trim();});return true;}}catch{}
