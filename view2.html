@@ -1,0 +1,1 @@
+<canvas></canvas><script type="module">import {Voice} from '/src/voice.js';const v=new Voice();v.state='mic';v.cb.model=()=>{if(v.model==='ready'||v.model==='failed')window.ready=1;};v.loadModel();window.v=v;</script>

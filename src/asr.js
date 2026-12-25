@@ -1,0 +1,48 @@
+// Whisper with a decoder made for this game: short audio context (so it is fast), beam search, and a word model of spoken spells that is weighed in while listening,
+// not patched on afterwards. Real words outside the model are still allowed, they only need to be heard a little more clearly.
+const N=400,HOP=160,MEL=80;let bank=null;
+function filters(){const f2m=f=>f>=1000?15+Math.log(f/1000)*(27/Math.log(6.4)):f/(200/3),m2f=m=>m>=15?1000*Math.exp((m-15)*Math.log(6.4)/27):m*(200/3);const mx=f2m(8000),P=[...Array(MEL+2)].map((_,i)=>m2f(i*mx/(MEL+1))),B=[];for(let m=0;m<MEL;m++){const [a,b,c]=[P[m],P[m+1],P[m+2]],L=[];for(let k=0;k<=N/2;k++){const f=k*16000/N,v=Math.max(0,Math.min((f-a)/(b-a),(c-f)/(c-b)));if(v>0)L.push(k,v*2/(c-a));}B.push(L);}const C=new Float32Array(N),S=new Float32Array(N),H=new Float32Array(N);for(let i=0;i<N;i++){C[i]=Math.cos(2*Math.PI*i/N);S[i]=Math.sin(2*Math.PI*i/N);H[i]=.5-.5*C[i];}return{B,C,S,H};}
+export function logmel(x,frames){const {B,C,S,H}=bank||(bank=filters()),out=new Float32Array(MEL*frames),h=N/2,e=new Float32Array(h+1),o=new Float32Array(h+1),pw=new Float32Array(h+1),y=new Float32Array(N);let mx=-1e9;const at=i=>{if(i<0)i=-i;return i<x.length?x[i]:0;};
+  for(let t=0;t<frames;t++){const s=t*HOP-h;let any=0;for(let i=0;i<N;i++){const v=at(s+i)*H[i];y[i]=v;any+=v*v;}if(any<1e-12){for(let m=0;m<MEL;m++)out[m*frames+t]=-10;mx=Math.max(mx,-10);continue;}
+    // real input: fold into even and odd halves, then split by parity of k
+    e[0]=y[0];e[h]=y[h];for(let i=1;i<h;i++){e[i]=y[i]+y[N-i];o[i]=y[i]-y[N-i];}const q=h/2,E=new Float32Array(q+1),E2=new Float32Array(q+1),O=new Float32Array(q+1),O2=new Float32Array(q+1);for(let i=0;i<=q;i++){const j=h-i;if(i===j){E[i]=e[i];E2[i]=0;O[i]=0;O2[i]=0;O[i]=o[i];O2[i]=o[i];}else{E[i]=e[i]+e[j];E2[i]=e[i]-e[j];O[i]=(i?o[i]:0)-(i?o[j]:0);O2[i]=(i?o[i]:0)+(i?o[j]:0);}}
+    for(let k=0;k<=h;k++){const ev=k&1?E2:E,od=k&1?O2:O;let re=0,im=0,a=0;for(let i=0;i<=q;i++){re+=ev[i]*C[a];im+=od[i]*S[a];a+=k;if(a>=N)a-=N;}pw[k]=re*re+im*im;}
+    for(let m=0;m<MEL;m++){const L=B[m];let v=0;for(let i=0;i<L.length;i+=2)v+=pw[L[i]]*L[i+1];v=Math.log10(Math.max(1e-10,v));out[m*frames+t]=v;if(v>mx)mx=v;}}
+  const lo=mx-8;for(let i=0;i<out.length;i++)out[i]=(Math.max(out[i],lo)+4)/4;return out;}
+export class WordModel{constructor(j){this.v=j.v;this.ix=new Map(j.v.map((w,i)=>[w,i]));this.u=j.u;this.b=new Map(j.b.map(([a,L])=>{const m=new Map();for(let i=0;i<L.length;i+=2)m.set(L[i],L[i+1]);return[a,m];}));this.start=j.v.length;this.end=this.ix.get('</s>');}
+  id(w){const i=this.ix.get(w);if(i!==undefined)return i;return w.endsWith("'s")?this.ix.get(w.slice(0,-2))??-1:-1;}
+  // -log p in nats, interpolated bigram and unigram
+  cost(p,w){if(w<0)return 13.5;const u=Math.exp(-this.u[w]/14),b=p>=0?this.b.get(p)?.get(w):undefined;return-Math.log(.62*(b===undefined?0:Math.exp(-b/14))+.38*u*(p>=0&&b===undefined?.55:1)+1e-7);}}
+// A thin layer between hearing and reading, taught on 1,500 spells spoken with German, French, Luxembourgish and other accents: it moves what was heard towards what was meant.
+export class Accent{
+  constructor(buf,k=1){const h=new Uint16Array(buf),f=new Float32Array(h.length);for(let i=0;i<h.length;i++){const v=h[i],e=v>>10&31,m=v&1023;f[i]=(v&32768?-1:1)*(e?2**(e-15)*(1+m/1024):m*2**-24);}const D=this.D=512,R=this.R=(()=>{for(let r=16;r<=256;r+=16)if(r*D+r+r*5+r+r*r+r+D*r+D===f.length)return r;throw new Error('accent layer '+f.length);})();let o=0;const t=n=>f.subarray(o,o+=n);this.a=t(R*D);this.ab=t(R);this.c=t(R*5);this.cb=t(R);this.d=t(R*R);this.db=t(R);this.b=t(D*R);this.bb=t(D);this.k=k;}
+  apply(h,T){const {D,R,a,ab,c,cb,d,db,b,bb,k}=this,G=x=>{/* gelu */const z=Math.abs(x)*.70710678,t=1/(1+.3275911*z),e=1-t*(.254829592+t*(-.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-z*z);return x*.5*(1+(x<0?-e:e));};const X=new Float32Array(R*T);
+    for(let t=0;t<T;t++)for(let r=0;r<R;r++){let s=ab[r];for(let i=0,p=t*D,q=r*D;i<D;i+=4)s+=h[p+i]*a[q+i]+h[p+i+1]*a[q+i+1]+h[p+i+2]*a[q+i+2]+h[p+i+3]*a[q+i+3];X[t*R+r]=G(s);}
+    const Y=new Float32Array(R),Z=new Float32Array(R);for(let t=0;t<T;t++){for(let r=0;r<R;r++){let s=cb[r];for(let j=0;j<5;j++){const u=t+j-2;if(u>=0&&u<T)s+=X[u*R+r]*c[r*5+j];}Y[r]=s;}for(let r=0;r<R;r++){let s=db[r];for(let i=0;i<R;i++)s+=Y[i]*d[r*R+i];Z[r]=G(s)+X[t*R+r];}for(let i=0,p=t*D;i<D;i++){let s=bb[i];for(let r=0;r<R;r++)s+=Z[r]*b[i*R+r];h[p+i]+=k*s;}}}
+}
+export class Ear{
+  // tok: {decode(ids), pre:[prompt ids], vocab size}, S: {enc,dec} onnx sessions
+  constructor(ort,S,tok,lm,o={}){this.o=ort;this.S=S;this.t=tok;this.lm=lm;this.c={beam:8,lam:.34,oov:1.2,len:1.3,ctx:750,max:32,...o};this.L=S.dec.inputNames.filter(n=>n.endsWith(".decoder.key")).length||6;this.txt=[];}
+  piece(i){return this.txt[i]??(this.txt[i]=this.t.decode([i]));}
+  async hear(x){const {o:ort,c}=this,T=ort.Tensor,EOT=50257;const sec=x.length/16000,pos=Math.min(1500,Math.max(c.ctx,Math.ceil((sec+1.2)*50/8)*8)),mel=logmel(x,pos*2);
+    const enc=(await this.S.enc.run({input_features:new T('float32',mel,[1,MEL,pos*2])})).last_hidden_state,D=enc.dims[2],H=D/64;if(this.ac)this.ac.apply(enc.data,Math.min(enc.dims[1],Math.ceil(sec*50)+14));const flag=b=>new T('bool',Uint8Array.from([b?1:0]),[1]),empty=()=>new T('float32',new Float32Array(0),[1,H,0,64]);
+    const feed={input_ids:new T('int64',BigInt64Array.from(this.t.pre.map(BigInt)),[1,this.t.pre.length]),encoder_hidden_states:enc,use_cache_branch:flag(false)};for(let l=0;l<this.L;l++)for(const a of['decoder','encoder'])for(const b of['key','value'])feed[`past_key_values.${l}.${a}.${b}`]=empty();
+    let r=await this.S.dec.run(feed);const V=r.logits.dims[2];const cross={};for(let l=0;l<this.L;l++)for(const b of['key','value'])cross[`${l}.${b}`]=r[`present.${l}.encoder.${b}`];
+    let past={};for(let l=0;l<this.L;l++)for(const b of['key','value'])past[`${l}.${b}`]=r[`present.${l}.decoder.${b}`];
+    // hypothesis: ids, acoustic score, word-model score, text so far, word in progress, previous word
+    let hyp=[{ids:[],a:0,l:0,w:'',p:this.lm?.start??-1,n:0}],done=[],off=(r.logits.dims[1]-1)*V,logits=r.logits.data;const tie=h=>h.a+h.l;
+    const word=(h,w)=>{if(!w||!this.lm)return[0,h.p];const k=this.lm.id(w);return[-c.lam*(this.lm.cost(h.p,k))-(k<0?c.oov*(w.length<3?.5:1):0)+c.len,k<0?-1:k];};
+    for(let step=0;step<c.max;step++){const cand=[];for(let i=0;i<hyp.length;i++){const h=hyp[i],b=off+i*V;let mx=-1e9;for(let k=0;k<=EOT;k++)if(logits[b+k]>mx)mx=logits[b+k];let z=0;const top=[];let th=-1e9;for(let k=0;k<=EOT;k++){const v=logits[b+k];if(v>mx-13)z+=Math.exp(v-mx);if(v>th&&v>mx-8.5){top.push([v,k]);if(top.length>26){top.sort((a,b)=>b[0]-a[0]);top.length=14;th=top[13][0];}}}const lz=Math.log(z);
+          for(const [v,k] of top){const a=h.a+v-mx-lz;if(k===EOT){const [s]=word(h,h.w);const e=this.lm?-c.lam*Math.min(6,this.lm.cost(word(h,h.w)[1],this.lm.end))*.6:0;cand.push({...h,a,l:h.l+s+e,end:1,from:i});continue;}const s=this.piece(k);if(/[^\x00-\x7f]/.test(s))continue;let w=h.w,l=h.l,p=h.p,n=h.n;for(const ch of s.toLowerCase()){if(/[a-z0-9']/.test(ch))w+=ch;else if(w){const [q,np]=word({p},w);l+=q;p=np;w='';n++;}}cand.push({ids:[...h.ids,k],a,l,w,p,n,from:i,k});}}
+        // a word in progress is judged by the best it could still become
+        for(const h of cand)h.s=h.a+h.l+(h.end||!h.w||!this.lm?0:this.pre(h));cand.sort((a,b)=>b.s-a.s);const next=[];for(const h of cand){if(h.end){done.push(h);continue;}if(next.length<c.beam)next.push(h);if(next.length>=c.beam)break;}done.sort((a,b)=>tie(b)-tie(a));if(!next.length)break;if(done.length&&tie(done[0])>next[0].s+1.2)break;
+        const n=next.length,ids=new BigInt64Array(n),f={encoder_hidden_states:new T('float32',rep(enc.data,n),[n,...enc.dims.slice(1)]),use_cache_branch:flag(true)};next.forEach((h,i)=>ids[i]=BigInt(h.k));f.input_ids=new T('int64',ids,[n,1]);if(this.rx!==n||step===0){this.rx=n;this.rc={};for(const k in cross)this.rc[k]=new T('float32',rep(cross[k].data,n),[n,...cross[k].dims.slice(1)]);}
+        for(let l=0;l<this.L;l++)for(const b of['key','value']){const t=past[`${l}.${b}`],sz=t.data.length/t.dims[0];let d=t;const same=t.dims[0]===n&&next.every((h,i)=>h.from===i);if(!same){const q=new Float32Array(sz*n);next.forEach((h,i)=>q.set(t.data.subarray(h.from*sz,(h.from+1)*sz),i*sz));d=new T('float32',q,[n,...t.dims.slice(1)]);}f[`past_key_values.${l}.decoder.${b}`]=d;f[`past_key_values.${l}.encoder.${b}`]=this.rc[`${l}.${b}`];}
+        r=await this.S.dec.run(f);logits=r.logits.data;off=0;for(let l=0;l<this.L;l++)for(const b of['key','value'])past[`${l}.${b}`]=r[`present.${l}.decoder.${b}`];hyp=next;}
+    for(const h of hyp){const [s]=word(h,h.w);done.push({...h,l:h.l+s-3});}done.sort((a,b)=>tie(b)-tie(a));this.best=done.slice(0,8).map(h=>[this.t.decode(h.ids),+h.a.toFixed(2),+h.l.toFixed(2)]);return done.length?this.t.decode(done[0].ids):'';}
+  // could these letters still become a word the game knows?
+  pre(h){if(!this.px){this.px=new Set();for(const w of this.lm.v)for(let i=1;i<=w.length;i++)this.px.add(w.slice(0,i));}return this.px.has(h.w)?-this.c.lam*3.5+this.c.len:-this.c.lam*9-this.c.oov+this.c.len;}
+}
+// token ids -> text (byte-level pieces)
+export function tokens(v){const M=new Map();let n=0;for(let b=0;b<256;b++)M.set(String.fromCharCode(b>=33&&b<=126||b>=161&&b<=172||b>=174?b:256+n++),b);const D=new TextDecoder();return{pre:[50258,50259,50359,50363],decode:L=>D.decode(Uint8Array.from(L.flatMap(i=>[...(i<v.length?v[i]:'')].map(c=>M.get(c)??32))))};}
+const rep=(a,n)=>{if(n===1)return a;const o=new Float32Array(a.length*n);for(let i=0;i<n;i++)o.set(a,i*a.length);return o;};

@@ -1,0 +1,3 @@
+import {defineConfig} from 'vite';
+const out={entryFileNames:'assets/utter.js',chunkFileNames:'assets/[name].js',assetFileNames:'assets/[name][extname]'};
+export default defineConfig({resolve:{alias:{'onnxruntime-web/webgpu':'onnxruntime-web/wasm'}},base:'./',build:{target:'es2022',chunkSizeWarningLimit:9000,assetsInlineLimit:0,rollupOptions:{output:out}},worker:{format:'es',rollupOptions:{output:{entryFileNames:'assets/listener.js',chunkFileNames:'assets/[name].js',assetFileNames:'assets/[name][extname]'}}},server:{host:'127.0.0.1',port:5173},optimizeDeps:{exclude:['@huggingface/transformers']}});

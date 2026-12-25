@@ -1,0 +1,5 @@
+// Panels are panes of glass set in a pointed arch, like every window of the ruin. The outline is cut to the panel's real size.
+const NS='http://www.w3.org/2000/svg';
+export function arch(el){const s=document.createElementNS(NS,'svg');s.setAttribute('class','rim');s.setAttribute('aria-hidden','true');const a=document.createElementNS(NS,'path'),b=document.createElementNS(NS,'path');s.append(a,b);el.append(s);let k='';
+  const d=(w,h,r,i,c)=>{const x0=i,x1=w-i,y1=h-i,ys=r+i*.25,m=w/2,t=i*1.12;return`M${x0} ${ys}C${x0} ${ys-r*.40} ${x0+w*.10} ${t+r*.40} ${m} ${t}C${x1-w*.10} ${t+r*.40} ${x1} ${ys-r*.40} ${x1} ${ys}V${y1-c}Q${x1} ${y1} ${x1-c} ${y1}H${x0+c}Q${x0} ${y1} ${x0} ${y1-c}Z`;};
+  const cut=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!h||k===w+'x'+h)return;k=w+'x'+h;const r=Math.min(128,w*.2,h*.26);el.style.setProperty('--rise',r+'px');el.style.clipPath=`path("${d(w,h,r,0,10)}")`;a.setAttribute('d',d(w,h,r,1,9));b.setAttribute('d',d(w,h,r,9,4));};new ResizeObserver(cut).observe(el);cut();}

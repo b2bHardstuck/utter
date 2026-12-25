@@ -1,0 +1,219 @@
+# kind|words (comma)|elements|form|object|effects|scalars
+E|fire,flame,flames,blaze,fiery,burning,flaming,blazing,ember,embers,ignited,scorching,searing|fire|||burn|
+E|inferno,hellfire,infernal,hell,hellish,firestorm,conflagration,wildfire|fire,lava:.3|||burn|size=.8 power=.85 chaos=.7
+E|napalm,gasoline,petrol,oil fire,flamethrower|fire,smoke:.4||||burn|power=.8
+E|water,aqua,aquatic,hydro,liquid,ocean,oceanic,sea,marine,river,lake,wet,watery|water|||push|
+E|ice,icy,frost,frosty,frozen,freezing,glacial,glacier,cold,arctic,polar,winter,cryo,chilling,permafrost|ice|||freeze,slow|
+E|snow,snowy,blizzard snow,hail,sleet|ice,wind:.3|||slow|
+E|lightning,electric,electrical,electricity,thunder,thunderous,voltage,shocking,volt,static,storm,stormy,tesla|lightning|||shock|speed=.9
+E|earth,earthen,stone,rock,rocky,dirt,mud,soil,ground,terra,boulder like,granite,clay|earth|||crush|
+E|wind,windy,air,breeze,gale,gust,airy,aero|wind|||push|speed=.7
+E|light,holy,divine,sacred,radiant,angelic,heavenly,blessed,sunlight,solar,sun,glowing,luminous,bright,celestial|light|||blind|
+E|shadow,dark,darkness,death,doom,void,shadowy,abyssal,abyss,night,umbral,black magic,demonic,demon,evil,cursed,unholy,nightmare|shadow|||blind|chaos=.5
+E|poison,poisonous,toxic,venom,venomous,plague,disease,pestilence,virus,infected,rotting,rot,putrid|poison|||poison|
+E|nature,natural,leaf,leafy,forest,jungle,plant,vine,vines,floral,grass,moss,wooden,wood,botanical,garden,druid|nature|||heal:.3|
+E|blood,bloody,gore,crimson blood,vampiric,vampire,sanguine|blood|||lifesteal|
+E|metal,metallic,iron,steel,chrome,silver,mechanical,robot,robotic,machine|metal|||pierce|
+E|crystal,crystalline,gem,diamond,ruby,sapphire,emerald,amethyst,glass,prism,quartz,jewel|crystal|||split|
+E|lava,magma,molten,volcanic,volcano|lava,fire:.4|||burn,crush|power=.8
+E|smoke,smoky,ash,ashen,soot,fog,foggy,mist,misty,steam,haze|smoke|||blind|
+E|steam,geyser,boiling|water,smoke:.6,fire:.3|eruption||burn|
+E|sand,sandy,desert,dust,dusty,dune|sand,wind:.2|||blind|
+E|nuclear,atomic,radioactive,nuke,uranium,plutonium,radiation,fallout,thermonuclear|nuclear,fire:.4|||explode,poison,mushroomcloud|power=1 size=.9
+E|arcane,magic,magical,mystic,mystical,mana,enchanted,ethereal,sorcery,wizard,rune,runic,eldritch|arcane|||homing:.3|
+E|time,temporal,chrono,clockwork,ancient,aging,eternal,timeless|time|||slow|duration=.7
+E|gravity,gravitational,heavy,mass,dense,weight|gravity|||pull,crush|power=.7
+E|sound,sonic,loud,noise,scream,screaming,bass,music,musical,acoustic,echo,vibration,resonant|sound|||push|speed=.85
+E|cosmic,space,star,stellar,galaxy,galactic,universe,astral,nebula,interstellar,alien,supernova|cosmic|||pull:.4|size=.7
+E|plasma,laser,neon,photon,energy,ion,fusion,antimatter,quantum|plasma|||pierce|speed=.9
+E|spirit,ghost,ghostly,spectral,phantom,soul,haunted,spooky,undead,necrotic,necromancer,wraith|spirit|||slow,homing|
+E|acid,acidic,corrosive,slime,slimy,caustic,ooze,goo|acid|||poison,sticky|
+E|gold,golden,treasure,rich,royal,money,wealthy|gold|||blind:.3|
+E|rainbow,colorful,prismatic,disco,party,happy,unicorn,glitter,sparkly,kaleidoscope|rainbow,light:.3||||chaos=.6
+E|flesh,meat,fleshy,gory,zombie,bone,skeletal,skeleton|flesh|||poison:.3|
+E|frostfire,cold fire,ice fire|ice,fire|||freeze,burn|
+E|sandstorm,dust storm|sand,wind|vortex||blind|size=.8
+E|chocolate,coffee,caramel|earth:.6,water:.6|||sticky|
+E|honey,sticky,glue,tar,syrup|acid:.3,gold:.7|||sticky,slow|
+E|love,loving,romantic,pink,cute|light:.7,rainbow:.5|||heal|
+E|hate,hatred,rage,anger,furious,wrath|fire:.8,blood:.6|||burn|power=.8 chaos=.7
+E|sad,sadness,depressing,tears,crying,grief,sorrow|water:.8,shadow:.5|||slow|
+E|fear,terror,horror,dread|shadow,spirit:.5|||slow,blind|
+E|digital,cyber,computer,internet,glitch,electronic|plasma:.8,lightning:.6||||chaos=.8
+E|ink,inky,squid ink|shadow,water:.7|||blind,sticky|
+E|spicy,chili,pepper|fire|||burn|
+E|bubble,bubbles,soap,foam|water,rainbow:.4|swarm|ball|levitate|speed=.2 count=.8
+E|candy,sugar,sweet|rainbow,crystal:.4|||heal:.4|
+E|milk,cream|water,light:.4||||
+E|coral,tropical,beach|water,nature:.4||||
+E|rust,rusty|metal,earth:.3|||poison:.4|
+E|autumn,harvest|nature,wind:.4||||
+E|spring,blossom,bloom|nature,light:.3|||heal|
+E|summer,heat,hot|fire,light:.4|||burn|
+F|bolt,ball,orb,strike,missile,projectile,shot,blast,sphere,bullet,dart,rocket||bolt|||speed=.7
+F|fireball|fire|bolt||burn,explode|
+F|snowball|ice|bolt||slow|
+F|barrage,volley,burst,salvo,spray,shotgun,machine gun,fusillade,flurry||barrage|||count=.8 speed=.8
+F|beam,ray,laser beam,stream,jet,breath,torrent||beam||pierce|speed=1 duration=.6
+F|laser,death ray|plasma|beam||pierce|speed=1
+F|kamehameha,hadouken,energy beam|plasma,light:.4|beam||push|power=.9
+F|wave,tidal wave,surge,flood,tide,avalanche wave||wave||push|size=.7
+F|tsunami|water|wave||push,crush|size=1 power=.9 height=.9
+F|flood,deluge|water|wave||push|size=.9
+F|avalanche|ice,earth:.4|wave||crush,slow|size=.95 power=.85
+F|landslide,mudslide,rockslide|earth|wave|rock|crush|size=.9 power=.8
+F|nova,explosion,detonation,shockwave,eruption blast,blast wave,pulse,burst wave,big bang||nova||explode,push|size=.7 power=.75
+F|bomb,grenade,dynamite,tnt,explosive,mine|fire|bolt|bomb|explode|power=.85
+F|rain,shower,storm of,hailstorm,downpour,barrage from the sky,drizzle||rain|||count=.9 duration=.7
+F|hailstorm,hail storm|ice|rain|icicle|slow|count=.9
+F|blizzard,snowstorm|ice,wind:.6|cloud||freeze,slow,blind|size=.9 duration=.8
+F|wall,barrier,fence,barricade,rampart,blockade||wall|||duration=.8
+F|fortress,castle,bunker|earth|wall|||duration=1 size=1
+F|tornado,vortex,cyclone,whirlwind,twister,hurricane,typhoon,maelstrom,whirlpool||vortex||pull,levitate|size=.75 duration=.75 height=.8
+F|tornado,cyclone,twister,hurricane,whirlwind|wind|vortex||pull,levitate|size=.8 duration=.75 height=.9
+F|whirlpool,maelstrom|water|vortex||pull|size=.7
+F|black hole,singularity,event horizon,wormhole|gravity,shadow:.6|singularity||pull,crush|power=.9 duration=.6
+F|dome,shield,bubble shield,ward,armor,protection,force field,aegis,sphere of protection||dome|||duration=.7
+F|eruption,geyser,pillar,column,fountain,volcano||eruption||levitate,push|height=.8
+F|volcano|lava,fire:.5|eruption||burn,explode|size=.9 power=.9 height=.9
+F|spikes,spike,stalagmites,spines,thorns,needles,impale||spikes||pierce|count=.7
+F|thorns,brambles,briar|nature|spikes|thorn|pierce,slow|count=.8
+F|cloud,mist cloud,gas,fumes,fog bank,smokescreen,smoke screen,aura,haze||cloud|||duration=.8 speed=.2
+F|chain lightning,arc|lightning|chain||shock,split|speed=1
+F|chain,link,arc between||chain|||
+F|swarm,flock,hive,legion,horde,army,pack||swarm||homing|count=.95
+F|bees,wasps,hornets,locusts,flies,insects,mosquitoes|nature:.6,poison:.4|swarm|spider|homing,poison|count=1 size=.15
+F|minion,creature,beast,monster,golem,familiar,elemental,guardian||summon|||duration=.8
+F|golem|earth|summon|rock|crush|size=.9 duration=.8
+F|meteor,asteroid,comet,falling star||meteor|rock|explode,crush|size=.85 power=.9
+F|meteor,asteroid|fire:.7,earth:.7|meteor|rock|explode,burn,crush|size=.85 power=.9
+F|comet|ice:.7,cosmic:.7|meteor|rock|explode,freeze|size=.8 power=.85 speed=.9
+F|meteor shower,starfall,meteor storm|cosmic:.8,fire:.7|rain|rock|explode,burn|count=.8 size=.6 power=.9
+F|orbit,orbiting,halo,ring,rings,satellite,carousel||orbit|||duration=.8
+F|rift,portal,gate,gateway,tear,crack in reality,doorway|arcane:.5|rift||pull|duration=.7
+F|heal,healing,cure,restore,regenerate,recovery,mend,health,medicine|light:.8,nature:.6|heal||heal|
+F|teleport,blink,warp,dash,flash step,vanish,disappear|arcane:.7|blink|||speed=1
+F|cage,prison,trap,jail,snare,bind,shackles,coffin||cage||slow,sticky|duration=.7
+F|haste,speed,fly,flight,wings,levitate,levitation,jump,float,hover|wind:.8|boost||levitate|speed=.9 duration=.7
+F|invisible,invisibility,hide,stealth,cloak|shadow:.6,smoke:.5|boost||blind|duration=.6
+F|trap,landmine,sigil,glyph,circle||mine||delay,explode|duration=.9
+F|earthquake,quake,tremor,seismic,fissure,fault|earth|quake||crush,push|size=.95 power=.9
+F|apocalypse,armageddon,doomsday,ragnarok,cataclysm,extinction,end of the world,judgement day|fire,shadow:.6,earth:.5|rain|rock|explode,crush,burn|size=1 power=1 count=.9 chaos=1
+O|skull,skulls,cranium|spirit:.5|bolt|skull||
+O|sword,swords,blade,blades,katana,excalibur,claymore,rapier,scimitar|metal:.8|weapon|sword|pierce|speed=.8
+O|knife,knives,dagger,daggers,scissors,razor|metal:.8|barrage|knife|pierce|size=.3 speed=.9 count=.6
+O|axe,axes,hatchet,tomahawk|metal:.8|weapon|axe|crush|
+O|hammer,hammers,mjolnir,mallet,mace,club|metal:.8|weapon|hammer|crush|power=.8
+O|spear,spears,lance,javelin,trident,harpoon,pike|metal:.8|weapon|spear|pierce|speed=.9
+O|arrow,arrows,archer,bow,crossbow|nature:.3|barrage|arrow|pierce|speed=1
+O|anvil,anvils,weight,safe|metal|meteor|anvil|crush|power=.8
+O|shield,shields,buckler|metal:.6|dome|shield||duration=.7
+O|hand,hands,fist,fists,punch,palm,slap,finger,claw,grip|earth:.2|bolt|hand|crush,push|size=.75 power=.7
+O|dragon,dragons,wyvern,drake,hydra,phoenix|fire:.7|summon|dragon|homing,burn|size=.95 power=.9
+O|snake,snakes,serpent,serpents,cobra,python,worm,eel,basilisk,leviathan|poison:.4|summon|serpent|homing,poison|
+O|wolf,wolves,hound,dog,dogs,cerberus,fox,husky,werewolf,puppy|spirit:.3|summon|wolf|homing|speed=.8
+O|lion,tiger,panther,cat,cats,bear,bears,leopard,jaguar|fire:.2|summon|wolf|homing,crush|speed=.8 size=.6
+O|horse,horses,stallion,unicorn horse,pony,deer,pegasus|light:.3|summon|horse|push|speed=.9 size=.7
+O|cow,cows,bull,bulls,ox,buffalo,sheep,pig,pigs,goat|flesh:.3|bolt|cow|crush|size=.7
+O|bird,birds,raven,ravens,crow,crows,eagle,hawk,owl,dove,seagull,duck,chicken,chickens,pigeon|wind:.3|swarm|bird|homing|speed=.8 count=.7
+O|bat,bats|shadow:.5|swarm|bat|homing,lifesteal|count=.9 size=.25
+O|butterfly,butterflies,moth,moths,fairy,fairies,pixie|nature:.4,arcane:.3|swarm|butterfly|homing|count=.8 size=.2 speed=.4
+O|shark,sharks,fish,whale,dolphin,piranha,salmon,tuna,orca|water|bolt|shark|homing|size=.7
+O|sharknado|water:.7,wind|vortex|shark|pull|size=.9 power=.9
+O|spider,spiders,tarantula,scorpion,beetle,ant,ants,crab,bug,bugs|poison:.5|swarm|spider|homing,poison,sticky|count=.6 size=.35
+O|octopus,squid,kraken,tentacle,tentacles,cthulhu|water:.6,shadow:.5|spikes|tentacle|pull,slow|size=.9
+O|piano,pianos,grand piano,guitar,violin,organ,drum,trumpet|sound:.7,nature:.2|meteor|piano|crush,push|size=.7 power=.7
+O|bell,bells,gong|sound,metal:.6|nova|bell|push|
+O|chains,shackle,handcuffs|metal|cage|chain|slow,pull|
+O|clock,clocks,watch,hourglass,pendulum,gear,gears,cog|time,metal:.4|orbit|clock|slow|
+O|crown,crowns,king,queen,throne,emperor|gold|orbit|crown|homing|
+O|coin,coins,cash,dollar,dollars,treasure chest|gold|rain|coin||count=.9 size=.2
+O|book,books,grimoire,library,homework,scroll|arcane:.6|barrage|book|homing|count=.5
+O|boulder,boulders,rocks,stones,pebble,pebbles,brick,bricks|earth|bolt|rock|crush|
+O|crystals,gems,diamonds,shard,shards|crystal|barrage|crystal|pierce,split|count=.6
+O|icicle,icicles,ice shard,ice shards|ice|barrage|icicle|pierce,freeze|count=.6 speed=.85
+O|tree,trees,oak,log,logs,branch,root,roots,ent,treant|nature|eruption|tree|crush|size=.8 height=.8
+O|mushroom,mushrooms,fungus,fungal,spore,spores,toadstool|poison:.6,nature:.6|cloud|mushroom|poison|
+O|flower,flowers,rose,roses,petal,petals,tulip,daisy,lotus,cherry blossom|nature,light:.3|swarm|flower|heal:.6|count=.8 size=.25
+O|bone,bones,ribs,femur|flesh:.6,spirit:.4|barrage|bone|pierce|
+O|eye,eyes,eyeball,beholder,gaze,stare|shadow:.5,flesh:.4|beam|eye|homing|
+O|heart,hearts,valentine|light:.6,blood:.4|heal|heart|heal|
+O|stars,shooting star,shuriken|cosmic,light:.4|barrage|star|homing|count=.6
+O|moon,moons,lunar,moonlight,moonfall|cosmic:.7,light:.5|meteor|moon|crush,pull|size=1 power=.95
+O|planet,planets,saturn,jupiter,mars,world,globe|cosmic,gravity:.6|meteor|planet|crush,pull|size=1 power=1
+O|cube,cubes,box,block,blocks,minecraft,dice|earth:.4|bolt|cube|crush|
+O|marble,marbles,cannonball,bowling ball,basketball,football,soccer ball|metal:.3|bolt|ball|bounce|
+O|pumpkin,pumpkins,halloween,melon,watermelon,tomato,apple,fruit,cabbage,potato,egg|nature:.5,fire:.2|bolt|pumpkin|explode|
+O|ship,ships,boat,pirate ship,submarine,titanic|water:.5,nature:.3|meteor|ship|crush|size=1 power=.9
+O|car,cars,truck,bus,taxi,tank,tractor,train,locomotive|metal|meteor|car|crush,explode|size=.8 power=.85 speed=.8
+O|toilet,couch,fridge,chair,table,furniture,house|earth:.5|meteor|cube|crush|size=.8 power=.8
+O|candle,candles,lantern,lamp,torch|fire,light:.4|orbit|candle|burn|size=.3 count=.4
+O|teapot,cup,tea,mug,bottle,potion|water:.6,arcane:.4|bolt|bell|explode|
+O|disco ball,mirror|light,rainbow:.7|orbit|ball|blind|
+O|cactus|nature|spikes|thorn|pierce|
+O|christmas tree|nature,ice:.4,light:.4|eruption|tree|heal:.3|size=.8
+O|snowman,santa,christmas,reindeer|ice,light:.3|summon|ball|slow|
+O|pizza,burger,cheese,bread,cake,donut,hotdog,banana,spaghetti,noodles,taco|gold:.4,flesh:.3|bolt|ball|sticky|chaos=.6
+O|angel,seraph,valkyrie|light|summon|bird|heal,homing|size=.8 power=.8
+O|satan,devil,lucifer,imp,balrog|fire,shadow|summon|dragon|burn,homing|size=.9 power=.95
+O|grim reaper,reaper,scythe|spirit,shadow|weapon|axe|lifesteal,pierce|power=.9 size=.8
+O|crocodile,alligator,dinosaur,lizard,rex,raptor,godzilla|nature:.4|summon|dragon|crush,homing|size=.95 power=.85
+O|frog,frogs,toad,turtle,rabbit,bunny,hamster,rat,rats,mouse,squirrel|nature:.6|swarm|spider|bounce|size=.3 count=.7
+O|sun,the sun,solar flare,supernova|light:.8,fire:.9,plasma:.5|nova|sun|burn,explode,blind|size=1 power=1
+O|cloud nine,rainbow road|rainbow|beam|||
+M|giant,huge,massive,enormous,colossal,gigantic,gargantuan,titanic,mega,humongous,big,large|||||size=1 power=.85
+M|tiny,small,little,mini,miniature,micro,baby|||||size=.05 power=.3
+M|fast,quick,swift,rapid,speedy,hypersonic,instant|||||speed=1
+M|slow,lazy,sluggish,creeping,gentle|||||speed=.08 power=.35
+M|powerful,mighty,ultimate,devastating,destructive,overwhelming,legendary,godly,strong,deadly,lethal,super,ultra|||||power=1 size=.75
+M|weak,feeble,soft,harmless,mild|||||power=.1
+M|many,countless,hundred,hundreds,thousand,thousands,million,multiple,infinite,endless,bunch|||||count=1
+M|single,one,lone|||||count=0
+M|two,three,double,triple,twin,few|||||count=.35
+M|long,lasting,permanent,everlasting,forever|||||duration=1
+M|short,brief|||||duration=.1
+M|chaotic,crazy,wild,insane,mad,unstable,random,unpredictable|||||chaos=1
+M|calm,peaceful,serene,steady|||||chaos=0 power=.3
+M|tall,towering,skyscraper,high|||||height=1 size=.8
+M|homing,seeking,tracking,guided,chasing,following||||homing|
+M|bouncing,bouncy,ricochet,ricocheting||||bounce|
+M|splitting,cluster,multiplying,fragmenting,shattering||||split|count=.7
+M|exploding,explosive,detonating||||explode|power=.8
+M|piercing,sharp,penetrating,drilling||||pierce|
+M|spinning,swirling,rotating,twisting||||pull:.4|chaos=.6
+M|floating,hovering,weightless||||levitate|speed=.2
+M|falling,plummeting,dropping||meteor||crush|
+M|exploding slowly,delayed,ticking,timed||||delay|
+M|sticky,clinging,adhesive||||sticky|
+M|blinding,dazzling||||blind|
+M|shrinking,compressed,dense||||pull|size=.3
+M|sleepy,sleeping,hypnotic,confusing,dizzy||||slow,blind|
+C|red,crimson,scarlet||||||red
+C|orange,amber||||||orange
+C|yellow||||||yellow
+C|green,lime,jade||||||green
+C|cyan,turquoise,teal||||||cyan
+C|blue,azure,navy,cobalt||||||blue
+C|purple,violet,magenta,indigo,lavender||||||purple
+C|pink,rose colored||||||pink
+C|white,ivory,pale||||||white
+C|black,ebony,obsidian colored,jet black||||||black
+C|brown,bronze colored||||||brown
+C|multicolored,rainbow colored||||||rainbow
+E|zeus,thor,jupiter god,raijin|lightning,wind:.3|||shock|power=.85
+E|poseidon,neptune,triton,aquaman|water,wind:.3|||push|power=.85
+E|hades,anubis,osiris,pluto|shadow,spirit:.7|||slow|power=.85
+E|god,gods,jesus,heaven,apollo,archangel|light|||heal:.3|power=.8
+E|medusa,gorgon,petrify|earth:.8,poison:.6|||slow,sticky|
+E|elsa,frozen queen,yeti,frostbite|ice|||freeze|
+E|chernobyl,hiroshima,oppenheimer,manhattan project,fallout boy|nuclear|nova||explode,mushroomcloud|size=.95 power=1
+E|dracula,nosferatu|blood,shadow|swarm|bat|lifesteal|
+E|soup,stew,broth|water,fire:.6|||burn|
+F|scream,roar,shout,howl|sound|nova||push|
+F|rifle,sniper,gun,pistol,cannon,gunshot|metal,fire:.4|bolt||pierce,explode:.4|speed=1
+F|guitar solo,concert,orchestra,symphony|sound|wave||push|size=.7
+F|push,shove,knockback,repel,get back,go away,get away|wind|wave||push|speed=.8
+F|kill,die,death to,obliterate,annihilate,destroy|shadow:.6,arcane:.5|bolt||explode|power=.8
+F|freeze,frozen solid|ice|bolt||freeze,slow|
+F|help,save me,protect me,defend,cover me|light|dome||heal:.3|
+F|run,escape,get out,run away|wind|boost||levitate|speed=1

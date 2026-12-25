@@ -1,0 +1,6 @@
+node_modules/
+dist/
+build/
+raw/models/
+__pycache__/
+*.blend1

@@ -1,0 +1,86 @@
+nuclear fire tsunami|nuclear,fire|wave|none
+frozen skull|ice|bolt|skull
+rain of swords|metal|rain|sword
+make it rain flaming pianos|fire|rain/meteor|piano
+a giant wolf made of lightning|lightning|summon|wolf
+black hole|gravity/shadow|singularity|none
+wall of ice|ice|wall|none
+protect me with a shield of light|light|dome|shield/none
+tornado of knives|wind/metal|vortex|knife
+blood moon|blood,cosmic|meteor|moon
+swarm of poison butterflies|poison|swarm|butterfly
+acid geyser|acid|eruption|none
+summon a shadow dragon|shadow|summon|dragon
+lightning strike|lightning|bolt/chain/rain/beam|none
+glacier|ice|bolt/wave/wall/nova/cloud/spikes|none
+volcanic eruption|lava|eruption/nova|none
+heal me|light/nature|heal|none
+healing flower garden|nature|heal/swarm/cloud|flower/none
+teleport|arcane|blink|none
+quantum laser beam|plasma|beam|none
+tentacles from the deep ocean|water|spikes/eruption|tentacle
+golden coins shower|gold|rain|coin
+time bomb|time|bolt/mine/nova|bomb
+sonic boom|sound|nova/wave/bolt|none
+earthquake|earth|quake|none
+sandstorm|sand|vortex/cloud|none
+supernova explosion|cosmic|nova|none/sun
+giant hammer of thor|metal|weapon/meteor|hammer
+kraken|water/shadow|spikes/summon|tentacle/dragon
+purple flaming arrows|fire|barrage|arrow
+exploding pumpkin|nature/fire|bolt|pumpkin
+throw a cow at him|flesh/arcane/nature|bolt/meteor|cow
+ghost army|spirit|swarm/summon|none
+avalanche of snow and rocks|ice,earth|wave|rock/none
+crystal spikes|crystal|spikes/barrage|none/crystal
+toxic cloud|poison|cloud|none
+meteor shower|cosmic/fire|rain/meteor|rock
+hurricane of blood|blood|vortex|none
+magma golem|lava|summon|orc/rock/none
+bees|nature/poison|swarm|bee
+cage of thorns|nature|cage|thorn/none
+sharknado|water/wind|vortex|shark
+spinning clock of doom|time|orbit/bolt/weapon|clock
+drop an anvil on his head|metal|meteor|anvil
+frost nova|ice|nova|none
+rainbow laser|rainbow|beam|none
+solar flare|light/fire/plasma|nova/beam/bolt|none/sun
+void prison|shadow|cage|none
+raining cats and dogs|fire/spirit/water|rain|wolf
+electric jellyfish|lightning|bolt/swarm/summon/spikes|shark/tentacle/none/spider/butterfly
+napalm strike|fire|bolt/rain/wave/meteor|none
+ice dragon breath|ice|beam/summon|dragon/none
+fist of god|light|bolt|hand
+planet crusher|cosmic/gravity|meteor|planet
+mushroom cloud|nature/poison/nuclear|cloud|mushroom
+whispering shadows|shadow|bolt/swarm/cloud|none
+drop a frozen piano on his head|ice|meteor|piano
+wrath of zeus|lightning|bolt/chain/rain|none
+hit him in the head with a hammer|metal/arcane|weapon/meteor|hammer
+please protect me|light|dome|none/shield
+fire tornado|fire|vortex|none
+fire beam|fire|beam|none
+ice beam|ice|beam|none
+fire ball|fire|bolt|none/ball
+water tornado|water|vortex|none
+t rex made of lava|lava|summon|trex
+frost breath|ice|breath|none
+whip of fire|fire|whip|none
+throw the rubble at him|earth/gravity|tele|none
+raise a tower of stone|earth|build|none/tower
+clone myself|arcane|clone|none
+stop time|time|slowtime|none
+reverse gravity|gravity|flip|none
+rebuild everything|time|restore|none
+giant pizza|gold/fire|bolt|pizza
+robot of ice|ice|summon|robot
+burning house|fire|meteor|house
+ghosts|spirit|swarm|ghost
+snowmen|ice|summon|snowman
+lava golem|lava|summon|orc
+flying saucer|cosmic|orbit|ufo
+rain of bananas|gold/nature|rain|banana
+golden elephant|gold|summon|elephant
+electric whip|lightning|whip|none
+tornado of cats|wind|vortex|cat
+fireworks|rainbow/fire|barrage|star
