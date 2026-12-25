@@ -3,6 +3,8 @@
 // the stone is only its low end. Walls broken down in a fight open the way at once, because the rays run through the same stones.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),N=48,FAR=70;
 const SOAK={wood:.13,cloth:.35,grass:.3,coal:.2}; // how much of a sound each surface swallows; stone .05, bare ground .12
+// before the first picture nobody is listening from anywhere yet
+const NOEAR={x:0,y:1.6,z:0};
 export class Acoustics{
   constructor(A){this.A=A;this.D=[];for(let i=0;i<N;i++){const y=1-(i+.5)/N*1.32,s=Math.sqrt(Math.max(0,1-y*y)),a=i*2.399963;this.D.push({x:Math.cos(a)*s,y,z:Math.sin(a)*s});}this.H=new Array(N).fill(null);this.i=0;this.rays=0;this.open=.6;this.sky=1;this.rt=1.1;this.mix=.35;this.near=.4;this.first=1;}
   get W(){return this.A.world?.();} get self(){return this.A.self?.();}
@@ -15,7 +17,7 @@ export class Acoustics{
     // Sabine: big hard rooms ring, open ground swallows
     this.rt=clamp(.161*Math.max(2,mean)/(4*Math.max(.035,al))*1.25,.28,3.4);this.mix=clamp(.62*Math.pow(1-this.open,1.35)+.10,.1,.62);return true;}
   // the way from a sound to the ear: how much arrives, how dull, and from where it seems to come
-  path(p,q={}){const e=this.A.ear,dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z,d=Math.hypot(dx,dy,dz);q.d=d;q.x=p.x;q.y=p.y;q.z=p.z;q.g=1;q.f=20000;q.sh=0;if(d<1.6||!this.W?.phys)return q;if(this.rays>90){return q;}
+  path(p,q={}){const e=this.A.ear||NOEAR,dx=p.x-e.x,dy=p.y-e.y,dz=p.z-e.z,d=Math.hypot(dx,dy,dz);q.d=d;q.x=p.x;q.y=p.y;q.z=p.z;q.g=1;q.f=20000;q.sh=0;if(d<1.6||!this.W?.phys)return q;if(this.rays>90){return q;}
     const u={x:dx/d,y:dy/d,z:dz/d},h=this.ray(e,u,d-.7);if(!h)return q;
     // through: only the far side of the stone tells how thick it is
     const b=this.ray(p,{x:-u.x,y:-u.y,z:-u.z},d-.3),th=clamp(d-h.t-(b?b.t:0),.15,6),soft=h.i!==undefined&&this.W.kind[h.i]==='wood';let g=Math.pow(10,-((soft?6:11)+7*Math.min(th,2.5))/20),f=(soft?900:620)/(1+.45*th);let X=null,bl=1e9;
