@@ -23,6 +23,8 @@ svg.i{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .lay{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .26s var(--ease),visibility 0s .26s}
 .lay.on{opacity:1;visibility:visible;transition-delay:0s}.lay.on>*{pointer-events:auto}
 /* smoked glass */
+/* the picture made for phones: nothing on top of it asks for the picture underneath to be blurred again */
+body.slim .glass,body.slim .pane,body.slim *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .glass{background:linear-gradient(180deg,rgba(236,228,212,.10),rgba(236,228,212,.03) 40%),var(--smoke);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,250,238,.30)}
 /* the lancet window: the shape everything in the ruin repeats */
 .lancet{display:block;overflow:visible}.lancet .fr{fill:rgba(12,10,15,.55);stroke:var(--line);stroke-width:1.4}.lancet .tr{fill:none;stroke:rgba(236,228,212,.62);stroke-width:1.8}.lancet .dk{fill:rgba(236,228,212,.07)}.lancet .li{transform-origin:0 100%;transform:scaleY(var(--p,0));transition:transform .5s var(--ease)}
@@ -205,7 +207,7 @@ body.phone.play:not(.home):not(.menu)::after{content:"Turn your phone sideways";
  <div class="row"><span>Microphone</span><output id="oM"></output><div class="v" id="mLv" hidden><i style="background:var(--flame)"></i></div><div id="mSel" hidden role="group" aria-label="Microphone"></div></div>
  <div class="row"><span>Camera</span><div class="seg" role="group" aria-label="Camera"><button data-v="0">First person</button><button data-v="1">Third person</button></div></div>
  <div class="row" id="rF" hidden><span>Screen</span><div class="seg" role="group" aria-label="Screen"><button data-f="0">Window</button><button data-f="1">Full screen</button></div></div>
- <div class="row"><span>Picture</span><div class="seg" id="sQ"><button data-q="auto">Auto</button><button data-q="low">Low</button><button data-q="mid">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div></div>
+ <div class="row"><span>Picture</span><div class="seg" id="sQ"><button data-q="auto">Auto</button><button data-q="mobile">Mobile</button><button data-q="low">Low</button><button data-q="mid">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div></div>
  <div class="row"><span>Volume</span><output id="oV"></output><input type="range" id="sV" min="0" max="100" aria-label="Volume"></div>
  <div class="row"><span>Effects on the glass</span><div class="seg" role="group" aria-label="Effects on the glass"><button data-g="1">Full</button><button data-g="2">Light</button><button data-g="0">Off</button></div></div>
  <div class="row"><span>Rivals in practice</span><div class="seg" role="group" aria-label="Rivals in practice"><button data-hard="0">Fair</button><button data-hard="1">Hard</button><button data-hard="2">Merciless</button></div></div>
