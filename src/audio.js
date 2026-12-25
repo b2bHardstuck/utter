@@ -18,7 +18,7 @@ export class Audio_{
     this.halls();
     let n=0;await Promise.all(NAMES.map(async s=>{try{const r=await grab(BASE+'snd/'+s+'.mp3');this.b[s]=await this.dec(await r.arrayBuffer());}catch(e){console.warn('sound',s);}prog?.(++n/NAMES.length);}));}
   // recordings are kept at 32 kHz: nothing audible is lost and they take a third less memory
-  dec(a){const O=window.OfflineAudioContext;let c=this.c;try{c=new O(1,1,32000);}catch{}return c.decodeAudioData(a);}
+  dec(a){const O=window.OfflineAudioContext;let c=this.c;try{c=new O(1,1,document.body.classList.contains('slim')?24000:32000);}catch{}return c.decodeAudioData(a);}
   async reels(small){if(this.rl)return;this.rl=1;for(const g of ['a','c','b','l','d'])try{const r=await grab(BASE+'snd/bank_'+g+'.mp3'),b=await this.dec(await r.arrayBuffer()),d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.08)i++;const e=i/b.sampleRate-BANKS._on[g];b.off=Math.abs(e)<.12?e:0;this['reel_'+g]=b;}catch(e){console.warn('reel',g,e?.message);}this.onreels?.();}
   resume(){const c=this.c;if(!c||c.state==='running'||c.state==='closed')return;c.resume().then(()=>this.onrun?.()).catch(()=>{});}
   // while someone is speaking the world steps back, so the microphone hears the voice and not the storm

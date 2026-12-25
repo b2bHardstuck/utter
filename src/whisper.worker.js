@@ -1,9 +1,11 @@
-import * as ort from 'onnxruntime-web/wasm';import {unpack} from './bin.js';import {Ear,WordModel,tokens,Accent} from './asr.js';
+import * as ort from 'onnxruntime-web/wasm';import {unpack,kept} from './bin.js';import {Ear,WordModel,tokens,Accent} from './asr.js';
 let ear;
 self.onmessage=async({data:m})=>{try{
   if(m.t==='load'){const B=m.base+'ear/',seen=(f,l)=>self.postMessage({t:'prog',f,l,n:0}),get=f=>fetch(B+f).then(r=>{if(!r.ok)throw new Error('Missing '+f);return r.json();});
-    const [wasm,enc,dec,lm,tk,ac]=await Promise.all([unpack(B+'runtime',1,seen),unpack(B+'enc',2,seen),unpack(B+'dec',4,seen),get('lm.json'),get('tokens.json'),unpack(B+'accent').catch(()=>null)]);
-    const W=ort.env.wasm;W.wasmBinary=wasm;W.wasmPaths={mjs:B+'runtime.js'};W.numThreads=1;W.proxy=false;ort.env.logLevel='error';const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};
-    const S={enc:await ort.InferenceSession.create(new Uint8Array(enc),o)};S.dec=await ort.InferenceSession.create(new Uint8Array(dec),o);ear=new Ear(ort,S,tokens(tk),new WordModel(lm));if(ac)ear.ac=new Accent(ac);await ear.hear(new Float32Array(8000));self.postMessage({t:'ready'});}
+    const [lm,tk,ac]=await Promise.all([get('lm.json'),get('tokens.json'),unpack(B+'accent').catch(()=>null)]),W=ort.env.wasm,o={executionProviders:['wasm'],graphOptimizationLevel:'all'},S={},one=!!m.lean,rest=()=>new Promise(r=>setTimeout(r,one?60:0));let enc,dec;
+    const set=x=>{W.wasmBinary=x;W.wasmPaths={mjs:B+'runtime.js'};W.numThreads=1;W.proxy=false;ort.env.logLevel='error';};
+    if(one){set(await kept(B+'runtime',1,seen,1));await rest();enc=await kept(B+'enc',2,seen,1);S.enc=await ort.InferenceSession.create(new Uint8Array(enc),o);enc=null;await rest();dec=await kept(B+'dec',4,seen,1);S.dec=await ort.InferenceSession.create(new Uint8Array(dec),o);dec=null;await rest();}
+    else{const [a,b,c]=await Promise.all([kept(B+'runtime',1,seen),kept(B+'enc',2,seen),kept(B+'dec',4,seen)]);set(a);S.enc=await ort.InferenceSession.create(new Uint8Array(b),o);S.dec=await ort.InferenceSession.create(new Uint8Array(c),o);}
+    ear=new Ear(ort,S,tokens(tk),new WordModel(lm));if(ac)ear.ac=new Accent(ac);await ear.hear(new Float32Array(8000));self.postMessage({t:'ready'});}
   else if(m.t==='hear'){const t0=performance.now(),x=new Float32Array(m.a.length+4800);x.set(m.a,3200);const text=await ear.hear(x);const ms=performance.now()-t0;/* a slower machine listens a little less thoroughly rather than late */if(ms>2100&&ear.c.ctx>500){ear.c.ctx=500;ear.c.beam=5;}self.postMessage({t:'text',id:m.id,text,best:ear.best,ms});}
 }catch(e){self.postMessage({t:'err',id:m.id,m:String(e&&e.stack||e).slice(0,400)});}};
