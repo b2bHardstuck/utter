@@ -1,0 +1,8 @@
+import {createRequire} from 'module';import fs from 'fs';const rb=createRequire('/home/claude/bench/package.json');const {phonemize}=await import(rb.resolve('phonemizer'));const ort=rb('onnxruntime-node');
+const src=fs.readFileSync('/home/claude/bench/tts.mjs','utf8');const V=eval('('+src.match(/Object\.fromEntries\([\s\S]*?\)\);/)[0].replace(/;$/,'')+')');
+const S=await ort.InferenceSession.create('kokoro.onnx',{intraOpNumThreads:2});const R=JSON.parse(fs.readFileSync('lines.json'));fs.mkdirSync('raw',{recursive:true});const t0=Date.now();let n=0;
+for(let i=0;i<R.length;i++){const r=R[i],vb=fs.readFileSync(`/home/claude/asset_src/npm2/kokoro-js/package/voices/${r.v}.bin`),vf=new Float32Array(vb.buffer,vb.byteOffset,vb.length/4);
+ for(const k of['hello','win','lose','hurt','back','spells'])for(let j=0;j<r[k].length;j++){const f=`raw/${i}_${k}_${j}.f32`;if(fs.existsSync(f))continue;let t=r[k][j];if(k==='spells')t=t[0].toUpperCase()+t.slice(1)+'!';
+  const parts=t.match(/[^.!?,]+[.!?,]+/g)||[t];let ph='';for(const p of parts)ph+=(await phonemize(p.replace(/[.!?,]+$/,''),r.v[0]==='b'?'en-gb':'en-us')).join(' ').trim()+p.match(/[.!?,]+$/)[0]+' ';ph=ph.trim().replace(/ʲ/g,'j').replace(/r/g,'ɹ').replace(/x/g,'k').replace(/ɬ/g,'l');
+  const ids=[0,...[...ph].map(c=>V[c]).filter(x=>x!==undefined),0],off=256*Math.min(ids.length-2,509);const q=await S.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length]),style:new ort.Tensor('float32',vf.slice(off,off+256),[1,256]),speed:new ort.Tensor('float32',[r.speed],[1])});const a=Object.values(q)[0].data;fs.writeFileSync(f,Buffer.from(a.buffer,a.byteOffset,a.length*4));n++;if(n%25===0)console.log(n,((Date.now()-t0)/n/1000).toFixed(2)+' s each');}}
+console.log('done',n);

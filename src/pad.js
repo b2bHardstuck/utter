@@ -23,10 +23,27 @@ export class Pad{
     let dx=0,dy=0;if(dn(14))dx=-1;if(dn(15))dx=1;if(dn(12))dy=-1;if(dn(13))dy=1;this.rep-=dt;if(lm>.55&&this.rep<=0){if(Math.abs(lx)>Math.abs(ly))dx=Math.sign(lx);else dy=Math.sign(ly);this.rep=this.held?.13:.36;this.held=1;}if(lm<.4){this.rep=0;this.held=0;}
     if(dx&&cur.type==='range'){cur.value=+cur.value+dx*(cur.max-cur.min)/20;cur.dispatchEvent(new Event('input'));this.tap(0,.35,60);}else if(dx&&cur.tagName==='SELECT'){const n=cur.options.length;cur.selectedIndex=(cur.selectedIndex+dx+n)%n;cur.dispatchEvent(new Event('change'));}
     else if(dx||dy){const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;for(const e of L){if(e===cur)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2-cx,ey=q.top+q.height/2-cy;const a=dx?ex*dx:ey*dy,o=dx?Math.abs(ey):Math.abs(ex);if(a<4||(dx&&o>r.height))continue;const d=a+o*(dx?2:.35);if(d<bd){bd=d;best=e;}}if(best)sel(best);}
-    if(dn(0)&&cur){this.tap(.35,.5,90);cur.click();}if(dn(1)){const b=['iBack','cGo','oGo'].map(i=>document.getElementById(i)).find(e=>L.includes(e));if(b){this.tap(0,.4,70);b.click();}}if(dn(9)&&G.playing&&G.paused)G.resume();}
+    if(dn(0)&&cur){this.tap(.35,.5,90);cur.click();}if(dn(1)){const b=['iBack','cGo','tBack','oGo'].map(i=>document.getElementById(i)).find(e=>L.includes(e));if(b){this.tap(0,.4,70);b.click();}}if(dn(9)&&G.playing&&G.paused)G.resume();}
   // ---- haptics. strong = heavy left motor, weak = fast right motor, both 0..1
   tap(s,w,ms=80,o={}){ms=Math.max(ms,70);if(this.hits.length>14)this.hits.shift();this.hits.push({s,w,l:ms/1000,t:-(o.delay||0)/1000,tr:o.tr||0,tl:o.tl||0,flat:o.flat});}
   texture(s,w,tr=0,tl=0){const T=this.tex;T[0]=Math.max(T[0],s);T[1]=Math.max(T[1],w);T[2]=Math.max(T[2],tl);T[3]=Math.max(T[3],tr);}
+  // ---- the ground under each step
+  foot(k,run){const F={stone:[.10,.34,46],wet:[.16,.26,60],wood:[.26,.30,70],grass:[.04,.12,50],mud:[.30,.05,95],sand:[.10,.10,80],snow:[.12,.20,85]}[k]||[.10,.2,50],v=(run?1:.55)*(.8+.4*Math.random());this.sd=-(this.sd||1);/* left foot, right foot: the heavy motor sits left, the light one right */this.tap(F[0]*v*(this.sd>0?1.25:.7),F[1]*v*(this.sd>0?.7:1.25),F[2]);}
+  // Vibration that is made on the spot: the low end of everything one hears goes into the heavy motor, what crackles and hisses into the light one, so a wall that
+  // falls far away is a murmur and one close by a blow. On top, the element in the wand and in the body has a pulse of its own
+  world(dt,H,p){if(H){const g=this.gn=Math.max(.05,Math.min(1,(this.gn||.3)+((H[0]>.02?.55/Math.max(.30,H[0]*2.6):.9)-(this.gn||.3))*Math.min(1,dt*(H[0]*2.6*(this.gn||.3)>.9?6:.35))));/* a steady roar fades from the hand like it does from the ear; what changes is felt */const a=H[0]*3.9*g,b=H[1]*3.4*g,q=Math.min(1,dt*1.5);this.al=(this.al||0)+(a-(this.al||0))*q;this.ah=(this.ah||0)+(b-(this.ah||0))*q;const lo=cl(a-.72*this.al-.07,0,1),hi=cl(b-.72*this.ah-.07,0,1);this.lo=Math.max(lo,(this.lo||0)*Math.exp(-dt*11));this.hi=Math.max(hi,(this.hi||0)*Math.exp(-dt*16));this.texture(this.lo**1.25*.85,this.hi**1.2*.62);}
+    const S=p.st,k=p.channel&&this.G.chM?this.G.chM.main:p.act?.M?.main,c=Math.max(p.chg||0,p.act?p.act.charge*.7:0,p.channel?.18:0);if(k&&c>.02)this.pulse(k,c,dt);if(S.burn)this.pulse('fire',.55,dt);if(S.poison)this.pulse('poison',.4,dt);if(S.shock)this.pulse('lightning',.9,dt);if(S.freeze)this.pulse('ice',.7,dt);const w=p.cu?.k;if(w==='dizzy')this.texture(.10+.10*Math.sin(this.G.t*1.9),.10-.10*Math.sin(this.G.t*1.9));else if(w==='heavy')this.pulse('earth',.35,dt);if(p.en)this.pulse(p.en.el[0],.12,dt);}
+  // how an element feels in the hand, never twice the same
+  pulse(k,a,dt){const t=this.pt=(this.pt||0)+dt,R=Math.random,s=Math.sin,n=this.ns=(this.ns||0)+((R()*2-1)-(this.ns||0))*Math.min(1,dt*22);let l=0,w=0;switch(k){
+    case'fire':case'lava':case'plasma':case'ember':l=.16+.22*Math.abs(n);w=.22+.5*Math.abs(n)*(R()<.6?1:.3);break;
+    case'lightning':case'metal':case'sound':if(R()<dt*(7+16*a))this.tap(.12*a,(.45+.5*R())*Math.min(1,a+.25),70,{tr:.6*a});w=.05;break;
+    case'ice':case'crystal':case'light':case'gold':if(R()<dt*(5+9*a))this.tap(0,(.22+.35*R())*Math.min(1,a+.3),70);w=.08+.06*s(t*31);break;
+    case'water':case'blood':case'acid':case'poison':l=.22+.20*s(t*4.1+s(t*1.7)*2);w=.08+.08*s(t*9.3);break;
+    case'earth':case'gravity':case'nuclear':case'flesh':l=.30+.16*Math.abs(n)+.10*s(t*2.2);w=.03;break;
+    case'wind':case'smoke':case'sand':{const g=.5+.5*s(t*1.6+s(t*.7)*3);l=.05+.10*g;w=.10+.34*g*g;break;}
+    case'shadow':case'spirit':case'time':{const b=(t*(k==='time'?1:1.25))%1;l=.44*Math.exp(-b*9)+.30*Math.exp(-(((b-.24)/.05)**2));w=.03;break;}
+    default:l=.10+.08*s(t*6.7);w=.16+.12*s(t*15.1)*s(t*2.3);}
+    this.texture(l*a,w*a,.5*a);}
   cast(g,M){const z=.35+.65*g.size,p=.6+.4*g.power;this.tap(.95*z*p,.7*p,130+120*z,{tr:.9});if(M.arc)for(let i=0;i<6;i++)this.tap(0,.4+.5*Math.random(),70,{delay:80+i*75+Math.random()*20,tr:.5});else if(M.liquid>.5)for(let i=0;i<3;i++)this.tap(.42*z,.12,150,{delay:70+i*120});else if(M.weight>.45)this.tap(.95*z,.1,190,{delay:90});else if(M.I>60)this.tap(.25*z,.55*z,260,{delay:60});else this.tap(.05,.4*z,200,{delay:50});}
   // Motors need time to spin up, so effects are strong enough to feel (a floor), long enough to land (260 ms, renewed before they run out) and only sent when
   // something changed. Main motors always go through dual-rumble, which every pad with vibration supports; trigger motors only once a pad has proven it has them.

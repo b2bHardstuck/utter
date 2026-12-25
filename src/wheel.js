@@ -7,7 +7,7 @@ export class Wheel{
   // what was cast how often. A spell that earns a pane takes the one of the least used, the others stay where the hand knows them
   count(t){t=t.toLowerCase().trim();if(!t||t.length>60)return;this.use[t]=(this.use[t]||0)+1;const K=Object.entries(this.use);if(K.length>80){K.sort((a,b)=>b[1]-a[1]);this.use=Object.fromEntries(K.slice(0,60));}this.store.set('uses',this.use);this.fill();if(!this.on)this.dirty=1;}
   fill(){const top=Object.entries(this.use).filter(([t,n])=>n>1&&!BASIC.includes(t)).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]),M=this.mine.slice(0,4);for(let i=0;i<4;i++)if(!M[i])M[i]=START[i];for(const t of top)if(!M.includes(t)){let w=0;for(let i=1;i<4;i++)if((this.use[M[i]]||0)<(this.use[M[w]]||0))w=i;M[w]=t;}this.mine=M;this.store.set('panes',M);/* the four that never change sit at the points of the cross */this.slots=[BASIC[0],M[0],BASIC[1],M[1],BASIC[2],M[2],BASIC[3],M[3]];}
-  plan(t){let P=this.plans.get(t);if(!P){P=weave(t,this.G.brain);if(this.plans.size>60)this.plans.clear();this.plans.set(t,P);}return P;}
+  plan(t){let P=this.plans.get(t);if(!P){P=this.G.compose?this.G.compose(t):weave(t,this.G.brain);if(this.plans.size>60)this.plans.clear();this.plans.set(t,P);}return P;}
   info(t){const P=this.plan(t),g=P.parts[0]?.g;if(!g)return{t,c:[.8,.8,.8],m:0};const M=blend(g.elem,g.color),l=max(...M.c,.01);let m=0;for(const b of beats(structuredClone(P)))if(!b.sky)m+=this.G.price(this.G.me||{heat:0},b);return{t,c:M.c.map(x=>x/l),m:round(m)};}
   draw(){const s=$('rose');if(!s)return;s.replaceChildren();this.P=[];const D=el('defs',{},s),R=212,r=78,gap=.045;
     el('circle',{cx:0,cy:0,r:R+17,class:'rim'},s);el('circle',{cx:0,cy:0,r:R+9,class:'rim2'},s);
