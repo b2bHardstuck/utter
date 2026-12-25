@@ -1,0 +1,11 @@
+import puppeteer from '/home/claude/game/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+const S=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
+const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',String(e.stack).slice(0,300)));p.on('console',m=>/error|warn/.test(m.type())&&console.log(m.text().slice(0,200)));
+await p.setViewport({width:852,height:393,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+await p.goto('http://127.0.0.1:8099/?test&phone&arena=11&kind=henge&size=medium&relay=');await p.waitForFunction('window.__utter&&document.getElementById("home").classList.contains("on")',{timeout:200000});await S(9000);
+console.log(await p.evaluate(()=>{const G=__utter;return JSON.stringify([G.frame,G.cfg.q,G.R.q,G.R.W,G.R.H,G.R.ow,G.cal,G.fpsA|0])}));
+await p.evaluate(()=>{const G=__utter;G.setQ('low');G.size();G.mic=async()=>{};G.voice.state='none';G.solo();});await p.waitForFunction('__utter.playing',{timeout:60000});await S(1500);
+await p.evaluate(()=>{const G=__utter;G.wait=0;G.show(null);G.noLock=1;G.hold=1;G.pad.use(true);G.bot.update=()=>{};G.me.mana=100;G.cast(G.compose("a sword of fire"),false,G.me,0);for(let i=0;i<110;i++){const r=G.R.render;if(i<106)G.R.render=()=>{G.R.frame++;};G.tick(1/60);G.R.render=r;}G.hud();});await S(300);await p.screenshot({path:'/tmp/m_play2.png'});
+console.log(await p.evaluate(()=>{const G=__utter;return JSON.stringify([G.frame,G.me.wd?.k,G.wait,G.paused,document.getElementById('hw').hidden])}));
+await b.close();

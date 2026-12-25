@@ -1,0 +1,9 @@
+import puppeteer from '/home/claude/game/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+const S=ms=>new Promise(r=>setTimeout(r,ms));const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog'],protocolTimeout:900000});
+const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',String(e.stack).slice(0,300)));const by={};p.on('response',r=>{const u=r.url().split('?')[0].replace(/.*8099\//,'');const l=+(r.headers()['content-length']||0);by[u]=l;});
+await p.setViewport({width:852,height:393,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+await p.evaluateOnNewDocument(()=>{window.T0=performance.now();window.TL=[];window.LT=[];let last='';setInterval(()=>{const e=document.getElementById('lt');const t=(e?.textContent||'').replace(/\d+%/,'');if(t!==last){TL.push([Math.round(performance.now()),t]);last=t;}},30);new PerformanceObserver(l=>{for(const e of l.getEntries())if(e.duration>120)LT.push([Math.round(e.startTime),Math.round(e.duration)]);}).observe({entryTypes:['longtask']});});
+await p.goto('http://127.0.0.1:8099/?phone&relay=');await p.waitForFunction('window.__utter&&document.getElementById("home").classList.contains("on")',{timeout:400000});
+const t=await p.evaluate(()=>[Math.round(performance.now()),TL,LT,__utter.R.r.info.programs.length]);console.log(JSON.stringify(t));
+const pre=Object.entries(by).reduce((a,x)=>a+x[1],0);console.log('MB before menu',(pre/1e6).toFixed(1));await S(25000);const all=Object.entries(by).sort((a,b)=>b[1]-a[1]);console.log('MB 25s later',(all.reduce((a,x)=>a+x[1],0)/1e6).toFixed(1),all.slice(0,14).map(x=>x[0]+' '+(x[1]/1e6).toFixed(1)).join(', '));
+console.log(await p.evaluate(()=>JSON.stringify([LT.slice(-12),__utter.voice.model,performance.memory?.usedJSHeapSize/1e6|0])));await b.close();

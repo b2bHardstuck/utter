@@ -1,0 +1,13 @@
+import puppeteer from '/home/claude/game/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';import fs from 'fs';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog'],protocolTimeout:900000});
+const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',String(e.stack).slice(0,400)));p.on('console',m=>{const t=m.text();if(/ERROR|INVALID|Shader Error|picture |thin/.test(t))console.log('LOG',t.slice(0,700));});
+await p.setViewport({width:852,height:393,deviceScaleFactor:2.5,isMobile:true,hasTouch:true});
+await p.goto('http://127.0.0.1:5173/?test&phone&arena=11&kind=village&size=medium&relay=');await p.waitForFunction('window.__utter&&document.getElementById("home").classList.contains("on")',{timeout:300000});
+console.log('phone default',await p.evaluate(()=>{const G=__utter;G.hold=1;return[G.cfg.q,G.R.mob,G.R.W,G.R.H,G.R.ow,G.R.oh].join()}));
+await p.evaluate(()=>{const G=__utter;G.mic=async()=>{};G.voice.state='none';G.solo();});await p.waitForFunction('__utter.playing',{timeout:60000});
+const shot=async(n,f)=>{const r=await p.evaluate(f);const d=await p.evaluate(()=>{const G=__utter,v=document.querySelector('#view');G.R.reset=2;for(let i=0;i<14;i++)G.tick(1/60);const c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.getContext('2d').drawImage(v,0,0);return c.toDataURL('image/jpeg',.9);});fs.writeFileSync(`/tmp/mv_${n}.jpg`,Buffer.from(d.split(',')[1],'base64'));console.log(n,r);};
+await shot('night',()=>{const G=__utter;G.wait=0;G.show(null);G.noLock=1;G.bot.update=()=>{};G.env.set('night','clear');G.me.mana=100;G.cast(G.compose('a sword of fire'),false,G.me,0);for(let i=0;i<70;i++){const r=G.R.render;G.R.render=()=>{G.R.frame++;};G.tick(1/60);G.R.render=r;}return G.me.wd?.k;});
+await shot('hurt',()=>{const G=__utter;G.env.set('dusk','rain');G.visor.s.cold=.3;G.visor.hit('blood',10,1,[.3,.5],.5);G.speak('tornado');return G.R.gA.width;});
+console.log('pace',await p.evaluate(()=>{const G=__utter,P=G.pace,L=[P.i];const put=P.G.size;const run=(ms,s)=>{for(let t=0;t<s*1000;t+=ms)P.step(ms);L.push(P.i);};run(30,6);run(21,8);run(16.7,40);run(33.4,12);run(33.4,20);return L.join()+' '+G.R.W+'x'+G.R.H+' -> '+G.R.ow+'x'+G.R.oh;}));
+for(const q of['high','mobile']){console.log('switch',q,await p.evaluate(async q=>{const G=__utter,t=performance.now();G.hold=0;await G.pick(q);G.hold=1;return[G.R.mob,G.R.D,G.ocean,G.R.W,G.R.ow,document.body.className,Math.round(performance.now()-t)].join()},q));await shot('sw_'+q,()=>__utter.R.r.info.programs.length);}
+await b.close();

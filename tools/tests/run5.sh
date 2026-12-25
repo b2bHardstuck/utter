@@ -1,0 +1,1 @@
+cd /home/claude/game; timeout 560 node tools/_pv.mjs /tmp/ev ${1:-/tmp/ep5.js} 1440 810 'http://127.0.0.1:5173/?test&arena=11&kind=henge&size=medium&relay=' > /tmp/ep.txt 2>&1; grep -v "^\[log\]\|warn\|onnx" /tmp/ep.txt | cut -c1-500 | head -30
