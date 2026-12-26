@@ -543,9 +543,15 @@ void main(){ float asp=uFull.x/uFull.y; vec2 u=vUv; vec2 c=u-.5;
 // ---------- particles: stateless flight integrated on the GPU, simulated flipbooks relit per element
 export const PV = /* glsl */`
 layout(location=0) in vec3 position; in vec4 iP,iV,iS,iA,iC,iD,iE; // iP pos,birth | iV vel,life | iS size0,size1,rot,spin | iA type,drag,grav,turb | iC rgb,emit | iD rgb2,alpha | iE flow id, a,b,c
-uniform mat4 uVi,uPr; uniform float uClass; out vec2 vU; out vec4 vC; out vec3 vE,vLt; out float vF,vZ,vT,vA; flat out int vTy; out vec3 vWp; out float vRot;
+uniform mat4 uVi,uPr; uniform float uClass; out vec2 vU; out vec4 vC; out vec3 vE,vLt; out float vF,vZ,vT,vA; flat out int vTy; out vec3 vWp; out float vRot; out float vSz; flat out float vS1; out vec3 vVl; out vec3 vCr,vCu;
 vec3 curl(vec3 p,float t){vec3 q=p*.7;return vec3(vn(q+vec3(t,0,3.))-vn(q.zyx+vec3(5.,t,0.)),vn(q.yzx+vec3(0,9.,t))-vn(q+vec3(t,2.,7.)),vn(q.zxy+vec3(4.,t,1.))-vn(q.yxz+vec3(t,8.,0)));}
-void main(){ float age=uTime-iP.w,L=abs(iV.w); int ty=int(iA.x); bool add=ty==0||ty==3||ty==4||ty==6||ty==7||ty==9; vT=age/L; vTy=ty; gl_Position=vec4(2,2,2,1); if(age<0.||age>L||(uClass<.5)==add)return;
+void main(){ float age=uTime-iP.w,L=abs(iV.w); int ty=int(iA.x); bool add=ty==0||ty==3||ty==4||ty==6||ty==7||ty==9; vT=age/L; vTy=ty; gl_Position=vec4(2,2,2,1); 
+#ifdef FUSE
+ if(age<0.||age>L||ty>1)return;
+#else
+ if(age<0.||age>L||(uClass<.5)==add||ty<2)return;
+#endif
+
  float k=max(iA.y,.001),e=(1.-exp(-k*age))/k; vec3 p=iP.xyz+iV.xyz*e+vec3(0,-iA.z*.5*age*age,0); vec3 vel=iV.xyz*exp(-k*age)+vec3(0,-iA.z*age,0); int fl=int(iE.x);
  if(fl==1){ // vortex: iP.xz is the axis, a=radius b=angular speed c=rise
   float a0=h31(iP.xyz+iV.xyz)*6.283+uTime*iE.z*(1.+.5*h11(iV.x)),h=iE.w*age*(.6+.8*h11(iP.w*91.)),r=iE.y*(.25+.10*h)*(1.+.25*sin(age*5.+a0)); p=iP.xyz+vec3(cos(a0)*r,h,sin(a0)*r); vel=vec3(-sin(a0),.4,cos(a0))*r*iE.z; }
@@ -554,20 +560,21 @@ void main(){ float age=uTime-iP.w,L=abs(iV.w); int ty=int(iA.x); bool add=ty==0|
  else if(fl==3){ // mushroom cap roll
   float an=h31(iP.xyz+iV.xyz)*6.283,s=iE.y; float up=s*2.3*(1.-exp(-age*1.15))+age*.35; float r=s*(.35+.95*(1.-exp(-age*.95))); float ph=age*2.2/(1.+age*.35)+iV.x; float tr=s*.52*(.5+.5*h11(iV.z)); p=iP.xyz+vec3(cos(an)*(r+cos(ph)*tr),up+sin(ph)*tr*.8,sin(an)*(r+cos(ph)*tr)); vel=vec3(0,1,0); }
  p+=curl(p*1.1+iP.w,uTime*.35)*iA.w*min(age,1.6); if(fl==0){ float wk=ty==2?1.:ty==0||ty==1?.34:ty==3||ty==4?.7:0.; p.xz+=uWind.xy*uWind.z*wk*age*age*.95/(1.+age*.55); } 
- float gr=1.-exp(-vT*3.2); float sz=mix(iS.x,iS.y,gr/.959); vec2 q=position.xy; vU=q*.5+.5; float ro=iS.z+iS.w*age; vRot=ro; vec4 v=uVi*vec4(p,1.); vZ=-v.z; vWp=p;
+ float gr=1.-exp(-vT*3.2); float sz=mix(iS.x,iS.y,gr/.959);
+#ifdef FUSE
+ if(ty==0)sz*=1.12;
+#endif
+ vec2 q=position.xy; vU=q*.5+.5; float ro=iS.z+iS.w*age; vRot=ro; vec4 v=uVi*vec4(p,1.); vZ=-v.z; vWp=p;
  if(ty==3||ty==5||ty==8){ vec2 sv=(uVi*vec4(vel,0.)).xy; float sl=length(vel); vec2 d=normalize(sv+1e-4); float ln=(ty==8?1.+sl*.07:1.+min(sl*(ty==5?.10:.16),14.)); v.xy+=(d*q.y*ln+vec2(d.y,-d.x)*q.x)*sz; }
  else { mat2 R=mat2(cos(ro),sin(ro),-sin(ro),cos(ro)); v.xy+=R*q*sz; if(ty==0)v.y+=sz*.35; }
- gl_Position=uPr*v; vC=iC; vE=iD.rgb; vA=abs(iD.a)*smoothstep(0.,.06,vT)*(ty==1||ty==2?1.:smoothstep(1.,.72,vT)); vF=(iV.w<0.?fract(age*.55+h11(iP.w)):min(vT,.999))*63.; if(ty==1)vF=mix(13.,63.,vT); if(ty==2)vF=mix(27.,63.,vT);
+ gl_Position=uPr*v; vSz=sz; vS1=max(iS.y,.01); vVl=vel; vCr=vec3(uVi[0][0],uVi[1][0],uVi[2][0]); vCu=vec3(uVi[0][1],uVi[1][1],uVi[2][1]); vC=iC; vE=iD.rgb; vA=abs(iD.a)*smoothstep(0.,.06,vT)*(ty==1||ty==2?1.:smoothstep(1.,.72,vT)); vF=(iV.w<0.?fract(age*.55+h11(iP.w)):min(vT,.999))*63.; if(ty==1)vF=mix(13.,63.,vT); if(ty==2)vF=mix(27.,63.,vT);
  vec3 l=uSunC*.10+uAmb*1.05; l+=uFlash*.3; vec3 ld=vec3(0,.12,0); if(!add){ for(int i=0;i<uN;i++){vec3 d=uLP[i].xyz-p;float d2=dot(d,d),dl=sqrt(d2);if(dl<uLC[i].w){vec3 c=uLC[i].rgb*.22*sat(1.-dl/uLC[i].w)/(d2+.6);l+=c;ld+=d/dl*lum(c);}}} vLt=l; vec3 s=(uVi*vec4(normalize(ld+uSunD*.06),0.)).xyz; float cc=cos(-ro),ss=sin(-ro); vec2 q2=mat2(cc,ss,-ss,cc)*s.xy; vE=mix(vE,vE,1.); vRot=atan(q2.y,q2.x); }
 `;
 export const PF = /* glsl */`
-out vec4 o; in vec2 vU; in vec4 vC; in vec3 vE,vLt,vWp; in float vF,vZ,vT,vA,vRot; flat in int vTy; uniform sampler2D tFire,tExp,tSmk,g2; uniform vec2 uTr;
-vec4 flip(sampler2D t,vec2 u,float f){float a=floor(f),b=min(a+1.,63.);u=clamp(u,.004,.996);u.y=1.-u.y;vec4 x=texture(t,(vec2(mod(a,8.),floor(a/8.))+u)/8.),y=texture(t,(vec2(mod(b,8.),floor(b/8.))+u)/8.);return mix(x,y,fract(f));}
+out vec4 o; in vec2 vU; in vec4 vC; in vec3 vE,vLt,vWp; in float vF,vZ,vT,vA,vRot,vSz; flat in float vS1; in vec3 vVl,vCr,vCu; flat in int vTy; uniform sampler2D g2; uniform vec2 uTr;
 void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float r=length(q); float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2,0))),0).a; if(z<=0.)z=1e4; float soft=sat((z-vZ)*(vTy==3||vTy==6?8.:1.6))*sat((vZ-.12)*2.2); if(soft<=0.)discard; vec3 c=vec3(0); float a=0.;
  float li=cos(vRot),lj=sin(vRot);
- if(vTy==0){ vec4 f=flip(tFire,vU,vF); float h=f.r*smoothstep(.02,.30,vU.y+.05*sin(vU.x*21.+vF)); vec3 e=mix(vE*.9,vC.rgb,smoothstep(.12,.55,h)); e=mix(e,vec3(1.,.95,.85)*max(max(vC.r,vC.g),vC.b),smoothstep(.62,1.,h)*.75); c=e*pow(h,1.6)*vC.w; a=0.; }
- else if(vTy==1){ vec4 f=flip(tExp,vU,vF); f.g*=smoothstep(.0,.35,f.g)*smoothstep(1.,.8,max(abs(q.x),abs(q.y))); f*=smoothstep(1.02,.38,r); float cool=sat(1.25-vT*1.7); float h=sat(f.r*1.15)*cool; vec3 e=mix(vE*.8,vC.rgb,smoothstep(.15,.6,h)); e=mix(e,vec3(1.,.93,.8)*max(max(vC.r,vC.g),vC.b),smoothstep(.7,1.,h)); float lt=mix(f.b,mix(1.-f.a,f.a,li*.5+.5),.45); a=f.g*vA*smoothstep(1.,.45,vT); c=(vLt*mix(vec3(.16),vE*.35+.08,.35)*(.25+1.5*lt))*a+e*(pow(h,2.6)*1.35+.05*h)*vC.w*vA; }
- else if(vTy==2){ vec4 f=flip(tSmk,vU,vF); f.g*=smoothstep(.0,.55,f.g)*smoothstep(1.,.78,max(abs(q.x),abs(q.y))); float lt=mix(mix(1.-f.b,f.b,lj*.5+.5),mix(1.-f.a,f.a,li*.5+.5),.4); a=f.g*vA*smoothstep(1.,.25,vT); c=vC.rgb*vLt*(.2+1.75*lt)*a+vE*vC.w*a*(.3+f.b); }
+ if(vTy==2){ /* smoke is one body: every puff reads the same block of eddies, at the place in the world where it is, so that they grow together */ vec3 P=vWp+(vCr*q.x+vCu*q.y)*vSz; float fr=exp2(floor(log2(3.1/clamp(vS1,.16,3.2))+.5)); vec3 k=P*fr-vec3(0,uTime*.32*fr,0)+vT*.6; vec3 wp=vec3(vn(k*.8),vn(k*.8+5.1),vn(k*.8+9.7))-.5; float n=fbm3(k+wp*1.1),d0=(1.-r)*1.45+(n-.5)*(1.5+.6*vT)-.12; float d=smoothstep(0.,1.15,d0); d*=1.25-.25*d; if(d<=0.)discard; vec3 l3=normalize(vec3(li,lj,.45)),lw=vCr*l3.x+vCu*l3.y; float n2=fbm3(k+wp*1.1+lw*.42); float lt=sat(.46+(n-n2)*2.6+dot(q,l3.xy)*.30+.12*(1.-d)); a=d*vA*smoothstep(1.,.25,vT)*.92; a*=smoothstep(.1,1.05,vZ/max(vSz,.2)); vec3 L=vLt/(1.+.45*max(vLt.r,max(vLt.g,vLt.b))); L=mix(vec3(lum(L)),L,.72); c=vC.rgb*L*(.16+1.75*lt)*a+vE*vC.w*a*(.3+lt); }
  else if(vTy==3){ float w=exp(-q.x*q.x*7.)*sat(1.-q.y*q.y); c=mix(vE,vC.rgb,w)*w*w*vC.w*vA; }
  else if(vTy==4){ float g=exp(-r*r*5.)-.0067; c=vC.rgb*max(g,0.)*vC.w*vA; }
  else if(vTy==5){ float w=exp(-q.x*q.x*6.)*sat(1.-abs(q.y)); float n=sat(1.-r); a=w*.55*vA; vec3 rf=skyL(normalize(vec3(q.x,1.,q.y)))*.5; c=(vLt*vC.rgb*1.6+rf*.25*n)*a+vE*vC.w*a; }
@@ -576,6 +583,39 @@ void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float r=length(q); float 
  else if(vTy==8){ float n=fbm3(vec3(vU*vec2(3.,2.),vF*.13+vWp.x)); float w=smoothstep(1.,.35,r)*smoothstep(.34,.62,n); a=w*.85*vA; c=vC.rgb*vLt*(1.+1.5*n)*a+vE*vC.w*a; }
  else { float w=smoothstep(1.,.2,r)*(.6+.4*fbm3(vec3(vU*3.,uTime))); c=vC.rgb*w*vC.w*vA; }
  soft*=holeOcc(vWp); o=vec4(c*soft,a*soft); }
+`;
+// ---------- fire. Every flame is first only a soft amount of burning gas in the air: how much, how hot, how far away, how it moves. All of it is added up, and then
+// the whole is looked into once, step by step from front to back, through turbulence that rises with it (FIREF). Nothing in it is a picture, and nothing has an edge of its own
+export const PFF = /* glsl */`
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; in vec2 vU; in vec4 vC; in vec3 vE,vLt,vWp; in float vF,vZ,vT,vA,vRot,vSz; flat in float vS1; in vec3 vVl,vCr,vCu; flat in int vTy; uniform sampler2D g2; uniform vec2 uTr;
+void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2,0))),0).a; if(z<=0.)z=1e4; float soft=sat((z-vZ)*1.8+.12)*sat((vZ-.12)*2.0); if(soft<=0.)discard; float w,heat,soot;
+ if(vTy==0){ float x=q.x*(1.12+.62*q.y),y=q.y*.92+.14; w=exp(-(x*x*3.3+y*y*2.5))*smoothstep(1.,.45,abs(q.x))*smoothstep(1.,.5,abs(q.y)); heat=mix(1.08,.42,vT*vT)-.16*sat(q.y); soot=.10; }
+ else { float r2=dot(q,q); w=exp(-r2*2.9)-.058; heat=sat(1.22-vT*1.55); soot=1.; w*=smoothstep(1.,.5,vT)*1.1; }
+ /* each breath of gas carries its own lumps along with it */ w*=.35+1.3*vn(vec3(q*1.9,vF*9.7+vT*1.5)); w*=soft*vA; if(w<=.0015)discard; o0=vec4(vC.rgb*vC.w*w,w); o1=vec4(heat,vZ,vSz,0)*w; o2=vec4(vVl,soot)*w; }
+`;
+export const FIREV = /* glsl */`
+layout(location=0) in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }
+`;
+export const FIREF = /* glsl */`
+out vec4 o; uniform sampler2D tF0,tF1,tF2; uniform vec2 uTr;
+#ifdef MOB
+#define FN 4
+#else
+#define FN 7
+#endif
+void main(){ vec2 uv=gl_FragCoord.xy/uTr; vec4 A=textureLod(tF0,uv,0.); if(A.a<.02)discard; vec4 B=textureLod(tF1,uv,0.),C=textureLod(tF2,uv,0.); float iw=1./A.a; vec3 E=A.rgb*iw,ve=C.xyz*iw; float heat=B.r*iw,z=B.g*iw,sz=clamp(B.b*iw,.05,2.6),soot=sat(C.a*iw),D=A.a;
+ vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); if(z<.001||bad(E))discard;
+ float De=mix(1.12,1.42,soot)*(1.-exp(-D*.95)),L=sz*1.7,mx=max(max(E.r,E.g),max(E.b,.001)); vec3 hue=E/mx; mx=2.6*mx/(mx+3.); /* the colour of heat: deep and dark where it cools, the element's own colour, and nearly white only at the very heart */
+ vec3 deep=hue*hue*hue*.42*mx,mid=mix(hue*hue,hue,.35)*mx,core=mix(hue,vec3(1.,.84,.50),.42)*mx*1.7; vec3 am=uAmb*.9+uSunC*.09+uFlash*.3;
+ /* the eddies sit in the world itself, in four sizes; how big the fire is only decides which of them are seen */ float ls=log2(sz); vec4 wg=exp(-pow(vec4(ls-.75,ls+.45,ls+1.65,ls+2.8),vec4(2.))*.42)*vec4(1.,.8,.62,.5)+vec4(0,.03,.05,.05)*smoothstep(-2.,1.,ls); wg/=wg.x+wg.y+wg.z+wg.w; float wm=sqrt(dot(wg,wg));
+ float jt=bn(gl_FragCoord.xy,3).x,T=1.,tm=uTime*mix(1.9,.9,soot); vec3 S=vec3(0);
+ for(int i=0;i<FN;i++){ float s=(float(i)+jt)/float(FN),e=2.*s-1.,ba=De*(1.-e*e*.8); vec3 p=P+d*(s-.5)*L; p.y=(p.y-tm)*mix(.36,.85,soot); vec3 w=vec3(vn(p*1.3),vn(p*1.3+vec3(7.3,2,2.)),vn(p*1.3+vec3(3.1,5,9.)))-.5; vec3 k=p+w*clamp(sz*.9,.12,.8);
+  vec4 g=vec4(vn(k*.95),vn(k*2.2+4.1),wg.z>.03?vn(k*5.+1.7+w*1.5):.5,wg.w>.03?vn(k*11.3+w*2.):.5)-.5; float c=g.z+g.w; /* noise stretched to the whole range */ float n=sat(dot(g,wg)*1.25/wm+.5),sh=1.-abs(2.*n-1.); /* thin bright sheets in a flame, billows in a fireball */ float m=mix(mix(n,sh*sh,.6),n,soot);
+  float de=ba*1.25-(1.-m)*mix(1.22+1.5*sat(1.02-heat),1.15,soot); if(de<=0.)continue; float den=smoothstep(0.,.75,de); float te=heat*mix(.16+.98*m,1.32*m*m+.10,soot)*(.45+.6*den)+.16*c;
+  float dt=3./float(FN); vec3 em=mix(deep*.10,deep,smoothstep(.06,.24,te)); em=mix(em,mid,smoothstep(.20,.55,te)); em=mix(em,core,smoothstep(.55,1.,te)); em*=den*mix(.18+1.25*te,.05+1.75*te,soot);
+  float tau=den*(.22+soot*(1.1+2.8*sat(1.-te*1.5)))*dt; /* what has burnt out is dark, and takes the light of what still burns behind it */ vec3 dk=am*vec3(.085,.076,.070)*(.3+1.5*n)*soot*2.+deep*.05*soot*sat(te+.2);
+  S+=T*(em*dt+dk*(1.-exp(-tau))); T*=exp(-tau); if(T<.03)break; }
+ float ho=holeOcc(P); o=vec4(S*ho,(1.-T)*ho); }
 `;
 // ---------- ribbons, beams, shells and shock rings share one emissive forward shader
 export const RV = /* glsl */`
@@ -594,6 +634,7 @@ void main(){ float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2
  else if(uKind==2){ float fr=pow(1.-f,2.2); float n=fbm3(vW*2.1+vec3(0,uTime*.5,0)); float nr=smoothstep(1.9,4.2,vZ),n2=fbm3(vW*5.3-vec3(0,uTime*.35,0)); float hx=smoothstep(.035,.0,abs(n-.5)-.003)*(.35+n2)*nr+.10*smoothstep(.52,.72,n2)*(1.-nr); float rim=smoothstep(.5,0.,z-vZ); float ed=smoothstep(.62,1.35,length(gl_FragCoord.xy/uTr*2.-1.))*(1.-nr); c=cE*(fr*1.5*mix(1.,nr,.8)+hx*.55+rim*1.6+ed*(.22+1.1*smoothstep(.35,.75,n2*.6+n*.4)))*uI*uAl; a=(fr*.25+.03)*uQ.x*uAl; c+=cA*a*.4; soft=1.; }
  else if(uKind==3){ float r=vU.x; float n=fbm3(vec3(vU.y*22.,r*3.,uTime*2.)); float w=smoothstep(0.,.75,r)*smoothstep(1.,.86,r)*(.4+n); c=cE*w*uI*uAl; a=w*uQ.x*uAl*.5; c+=cA*a; }
  else if(uKind==4){ float an=vU.y*6.2832,r=vU.x; float n=fbm3(vec3(cos(an-uTime*uQ.y/(r+.3))*r*7.,sin(an-uTime*uQ.y/(r+.3))*r*7.,uTime*.4)); float w=smoothstep(0.,.12,r)*smoothstep(1.,.35,r); c=mix(cE,vec3(1.,.9,.75)*max(max(cE.r,cE.g),cE.b),smoothstep(.45,.05,r))*w*pow(n,1.7)*6.*uI*uAl; a=w*n*.4*uAl; }
+ else if(uKind==5&&uQ.x>1.5){ /* a funnel that burns: tongues torn round and upwards, hollow and dark between them */ float t=uTime,sw=vU.x*6.2832+vU.y*5.-t*uQ.y*.62; vec3 k=vec3(cos(sw)*1.5,vU.y*4.2-t*2.3,sin(sw)*1.5); vec3 wp=vec3(vn(k),vn(k+5.1),vn(k+9.7))-.5; k+=wp*1.5; float n1=vn(k*1.7)*.5+vn(k*3.9+3.)*.3+vn(k*8.3+7.)*.2,m=sat((n1-.5)*2.4+.5); m=mix(m,pow(1.-abs(2.*m-1.),2.),.35); float e=smoothstep(0.,.10,vU.y)*smoothstep(1.,.55,vU.y),d=smoothstep(.34,.80,m*e+.16*e-.06*f),te=m*(1.15-.55*vU.y); float mx=max(max(cE.r,cE.g),cE.b); vec3 hu=cE/max(mx,.001); vec3 em=mix(hu*hu*hu*.12,hu*hu*.75,smoothstep(.22,.5,te)); em=mix(em,mix(hu,vec3(1.,.84,.5),.35)*2.1,smoothstep(.55,.95,te)); a=d*(uQ.x-2.)*uAl*.85; c=em*a*(.6+1.6*te)*1.25+uAmb*.05*a; }
  else if(uKind==5){ float n=fbm3(vec3(vU.x*9.+uTime*uQ.y,vU.y*4.-uTime*2.,uTime*.3)); float w=smoothstep(.38,.7,n)*smoothstep(0.,.12,vU.y)*smoothstep(1.,.7,vU.y); a=w*uQ.x*uAl*(.3+.7*f); vec3 l=uSunC*.1+uAmb; for(int i=0;i<uN;i++){vec3 d=uLP[i].xyz-vW;float d2=dot(d,d);l+=uLC[i].rgb*.12/(d2+1.);} c=cA*l*a*1.6+cE*w*uI*uAl*f; }
  else if(uKind==10){ /* smoke that rises from one spot: threads that wind around each other and thin out */ float x=vU.x*2.-1.,t=vU.y,y=t*uQ.y-uQ.x; float n=fbm3(vec3(x*.9+uQ.z,y,uTime*.10+uQ.z)),m=fbm3(vec3(x*2.6+n*2.4,y*2.3,uTime*.16+uQ.z*3.)); float w1=smoothstep(.26+.3*t,0.,abs(x*.80+(n-.5)*1.9)),w2=smoothstep(.17+.2*t,0.,abs(x*.80-(m-.5)*1.7-.12)); a=(w1*(.30+.9*m)+w2*.55+.16*smoothstep(1.,.1,abs(x)+(n-.5)*.8))*smoothstep(1.,.72,abs(x))*smoothstep(0.,.04,t)*smoothstep(1.,.45,t)*uQ.w*uAl; vec3 l=uSunC*.12+uAmb*1.05; for(int i=0;i<uN;i++){vec3 d=uLP[i].xyz-vW;float d2=dot(d,d);l+=uLC[i].rgb*.20*sat(1.-sqrt(d2)/uLC[i].w)/(d2+.6);} c=cA*l*(.55+.9*m)*a+cE*a*smoothstep(.035,0.,t)*uI; soft=sat((z-vZ)*3.)*sat((vZ-.10)*3.); }
  else if(uKind==11){ /* the soul: a small cold fire that needs no wood */ vec2 q=vU*2.-1.; float t=uTime,y=q.y*.5+.5; float n=fbm3(vec3(q.x*2.2,q.y*1.8-t*1.9,uQ.z+t*.3)),m=fbm3(vec3(q*5.2+vec2(n*2.,-t*3.1),uQ.z+t*.5)); float wd=mix(.74,.10,pow(y,.7))*(.55+.9*n),fl=smoothstep(wd,wd*.2,abs(q.x+(n-.5)*1.5*y))*smoothstep(0.,.18,y)*smoothstep(1.,.42,y+(m-.5)*.6); vec2 e=(q-vec2(0.,-.36))*vec2(1.9,2.4); float rr1=length(e),an1=atan(e.y,e.x),sw=pow(.5+.5*cos(an1*2.-log(rr1+.05)*4.6+t*1.7),2.5)*exp(-rr1*1.5)*smoothstep(.10,.45,rr1)*(.4+1.2*m),ry=pow(abs(cos(an1*3.+t*.35)),26.)*exp(-rr1*1.9),sp=step(.90,vn(vec3(floor((mat2(cos(t*.5),-sin(t*.5),sin(t*.5),cos(t*.5))*e)*9.),uQ.z)))*exp(-rr1*1.3)*smoothstep(.2,.6,rr1); float core=exp(-dot(e,e)*2.4),halo=max(exp(-dot(q+vec2(0.,.3),q+vec2(0.,.3))*3.2)-.045,0.)*smoothstep(1.,.7,max(abs(q.x),abs(q.y))); c=(pow(max(cE,vec3(.02)),vec3(1.4))*fl*(.4+1.5*m)*2.4+mix(cE,vec3(1.),.5)*core*1.9*(.75+.4*m)+cE*halo*.5+(pow(max(cE,vec3(.02)),vec3(1.3))*sw*1.7+mix(cE,vec3(1.),.4)*(ry*.7+sp*.9))*smoothstep(.98,.55,length(q)))*uI*uAl; a=0.; soft=sat((z-vZ)*12.+.6); }
