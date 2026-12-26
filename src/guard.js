@@ -49,7 +49,9 @@ export class Guard{
   // something that flies meets the pane before it meets the mage
   stops(p,q,s,v){if(!(p.gk>.35)||p.shield)return false;const dx=q.x-p.pos.x,dy=q.y-p.pos.y-1.1,dz=q.z-p.pos.z;return Math.hypot(dx,dy,dz)<1.05+s*.6&&v.x*dx+v.z*dz<0&&this.faces(p,q.x,q.z,q.y);}
   // how much of a blow comes through: 1 all of it, 0 nothing
-  take(p,d,o){const G=this.G,b=o.by;let x,z;const kh=o.kb?Math.hypot(o.kb.x,o.kb.z):0,ky=o.kb?Math.abs(o.kb.y):0;if(kh>.3&&kh>ky*.25){x=-o.kb.x;z=-o.kb.z;/* what pulls comes from the other side */if(b&&b!==p&&x*(b.pos.x-p.pos.x)+z*(b.pos.z-p.pos.z)<0&&Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)<7){x=-x;z=-z;}}else if(ky<1.2&&b&&b!==p){x=b.pos.x-p.pos.x;z=b.pos.z-p.pos.z;}else return 1;
+  // from where a blow comes, seen by the one it is meant for
+  from(p,o){const b=o.by;let x,z;const kh=o.kb?Math.hypot(o.kb.x,o.kb.z):0,ky=o.kb?Math.abs(o.kb.y):0;if(kh>.3&&kh>ky*.25){x=-o.kb.x;z=-o.kb.z;/* what pulls comes from the other side */if(b&&b!==p&&x*(b.pos.x-p.pos.x)+z*(b.pos.z-p.pos.z)<0&&Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)<7){x=-x;z=-z;}}else if(ky<1.2&&b&&b!==p){x=b.pos.x-p.pos.x;z=b.pos.z-p.pos.z;}else return null;return[x,z];}
+  take(p,d,o){const G=this.G,at_=this.from(p,o);if(!at_)return 1;const [x,z]=at_;
     if(!this.faces(p,p.pos.x+x,p.pos.z+z))return 1;const s=this.of(p),own=p.isLocal||p.bot;/* one spell strikes, bursts and splashes: all of it went back */if((s.jt||0)>G.t){o.kb?.set(0,0,0);return 0;}this.strike(p,s,x,z,o.q?.35:cl(.45+d/45),o);if(!own){o.kb?.multiplyScalar(.35);return PASS;}
     if(!o.q&&s.t<JUST+(p.bot?0:.03)){this.back(p,s,o);o.kb?.set(0,0,0);return 0;}
     const c=d*PRICE;if(p.mana>c){p.mana-=c;o.kb?.multiplyScalar(.35);return PASS;}

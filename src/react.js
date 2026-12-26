@@ -27,7 +27,7 @@ export class React{
     for(const x of G.players)x.slip=0;if((this.tk+=dt)<.1)var hot=0;else{hot=this.tk;this.tk=0;}
     for(const x of G.players){if(!x.alive||!x.ground)continue;for(const f of this.F){const d=hypot(f.p.x-x.pos.x,f.p.z-x.pos.z);if(d>f.r+.25||Math.abs(f.p.y-x.pos.y)>1.1)continue;if(f.k==='ice'){if(!/shield/.test(x.el||''))x.slip=1;}if(!hot)continue;const own=x.isLocal||x.bot;
         if(f.k==='wet'){if(x.wr)x.wr.w=min(1,x.wr.w+hot*.8);else x.wear?.('water',.2);if(f.live>0&&own&&(x.zt||0)<G.t){x.zt=G.t+.36;G.hurt(x,7,{by:f.by,el:'lightning',fx:{shock:1},raw:1});}}
-        else if(f.k==='fire'&&own&&d<f.r*.75)G.hurt(x,5*hot,{by:f.by,q:1,el:x.st.burn?undefined:'fire'});else if(f.k==='gas'&&own)x.st.poison=max(x.st.poison||0,.5);}}}
+        else if(f.k==='fire'&&own&&d<f.r*.75)G.hurt(x,5*hot,{by:f.by,q:1,el:x.st.burn?undefined:'fire'});else if(f.k==='gas'&&own&&!x.shield)x.st.poison=max(x.st.poison||0,.5);}}}
   // the state a body is in changes what the next blow does. Returns the factor
   meet(x,o){const k=o.el,w=x.wr,S=x.st;let m=1;if(!k)return m;const wet=w&&w.w>.35;if(k==='lightning'&&wet){m=1.35;S.shock=max(S.shock||0,.8);this.tell('soaked',o.by);}else if(HOT.has(k)&&wet){m=.72;w.w*=.4;if(!o.q)this.steam(x.pos,.5);}else if(k==='water'&&S.burn){delete S.burn;if(!o.q)this.steam(x.pos,.6);}else if(k==='ice'&&wet&&!o.q)S.freeze=max(S.freeze||0,1.1);if(S.freeze&&!o.q&&/earth|metal|crystal|sound|gravity/.test(k)){m*=1.3;delete S.freeze;this.G.audio.play('gl_break',x.pos,{v:.8});for(let i=0;i<22;i++)this.G.fx.p(7,v3(x.pos.x+rr(-.4,.4),x.pos.y+rr(.2,1.8),x.pos.z+rr(-.4,.4)),v3(rr(-3,3),rr(0,3),rr(-3,3)),.7,.05,.01,{c:[.7,.88,1],e:7,drag:1.5,grav:7});this.tell('shatter',o.by);}return m;}
 }
