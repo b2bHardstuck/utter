@@ -7,7 +7,7 @@ export class Lock{
   constructor(G){this.G=G;this.s=null;this.cd=0;this.hold=0;}
   get on(){return!!this.s;}
   // may the two be bound now?
-  can(){const G=this.G,m=G.me,f=G.foe;if(this.s||G.over||G.wait||this.cd>0||!m?.alive||!f?.alive||f.decoy||G.net&&!G.net.host)return false;for(const p of[m,f])if(p.gw||p.hidden>0||p.shield||p.gk>.3||G.arc.mute(p)||p.st.freeze)return false;const a=m.wand(),b=f.wand(),d=a.distanceTo(b);if(d<4.5||d>60)return false;C.copy(b).sub(a).multiplyScalar(1/d);if(m.aim.dot(C)<.90||f.aim.dot(C)>-.86)return false;const h=G.W.ray(a,C,d-1,m.body);return!h||h.t>d-1.4;}
+  can(){const G=this.G,m=G.me,f=G.foe;if(G.party||this.s||G.over||G.wait||this.cd>0||!m?.alive||!f?.alive||f.decoy||G.net&&!G.net.host)return false;for(const p of[m,f])if(p.gw||p.hidden>0||p.shield||p.gk>.3||G.arc.mute(p)||p.st.freeze)return false;const a=m.wand(),b=f.wand(),d=a.distanceTo(b);if(d<4.5||d>60)return false;C.copy(b).sub(a).multiplyScalar(1/d);if(m.aim.dot(C)<.90||f.aim.dot(C)>-.86)return false;const h=G.W.ray(a,C,d-1,m.body);return!h||h.t>d-1.4;}
   // two flying things met at a point
   meet(sa,sb,at){const G=this.G;if(!this.can())return false;const a=G.me.wand(),b=G.foe.wand();A.copy(b).sub(a);const t=cl(B.copy(at).sub(a).dot(A)/A.lengthSq());if(B.copy(a).addScaledVector(A,t).distanceTo(at)>2.6||t<.08||t>.92)return false;const mine=sa.by===G.me?sa:sb,his=mine===sa?sb:sa;this.start(mine.M,his.M,cl(t,.3,.7));return true;}
   key(M){return M.list.map(l=>l.k).filter(k=>k!=='smoke').slice(0,2);}

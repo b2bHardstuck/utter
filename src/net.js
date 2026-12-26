@@ -55,14 +55,14 @@ export class Net{
     const hi=()=>{if(this.end)return clearInterval(this.hT);this.hi();};this.hT=setInterval(()=>{if(!this.up||now()-(this.hiT||0)>2000)hi();},600);hi();
     this.mT=setTimeout(()=>{if(!this.up&&!this.end)this.meet().catch(e=>{if(!this.up&&!this.end&&!W.up)this.fire('dead',e);});},W.up?4500:1200);this.sT=setTimeout(()=>{if(!this.up)this.fire('slow');},15000);}
   hi(){this.hiT=now();const p=['h',this.id,this.pid];for(const l of this.lobby.W.L)this.air(p,l);for(const w of this.ways.values())if(w.kind!=='relay')w.put(p);}
-  way(k,kind,put){let w=this.ways.get(k);if(!w){w={k,kind,put:put||(p=>this.air(p,k)),t:-1e9,rtt:kind==='relay'?80:40,ok:()=>now()-w.t<3800&&(kind!=='relay'||k.up)};this.ways.set(k,w);}return w;}
+  way(k,kind,put){let w=this.ways.get(k);if(!w){w={k,kind,put:put||(p=>this.air(p,k)),t:-1e9,rtt:kind==='relay'?80:40,ok:()=>now()-w.t<(this.slow&&kind==='relay'?13000:3800)&&(kind!=='relay'||k.up)};this.ways.set(k,w);}return w;}
   // sealed for the relays, one after the other so they leave in order
   air(p,...L){if(!L.some(l=>l.up))return;const s=JSON.stringify([this.id,this.pid,p]);this.q=(this.q||Promise.resolve()).then(()=>seal(this.key,s)).then(b=>{if(!this.end||p[0]==='r')this.lobby.W.pub(this.topic,b,L);}).catch(()=>{});}
   // the ways that work right now, the best first: direct before relay, then the quicker one
   best(){return[...this.ways.values()].filter(w=>w.ok()).sort((a,b)=>(a.kind==='relay')-(b.kind==='relay')||(b.k.q??1)-(a.k.q??1)||a.rtt-b.rtt);}
   get direct(){return this.best()[0]?.kind==='direct';}
   send(t,d,fast){if(this.R)return this.sendR(t,d);if(!this.up)return;const L=this.best(),relay=L[0]?.kind!=='direct';
-    if(fast){if(!L.length)return;const n=now();if(relay&&n-(this.fT||0)<30)return;this.fT=n;L[0].put(['f',++this.fq,t,d]);return;}
+    if(fast){if(!L.length)return;const n=now();if(relay&&n-(this.fT||0)<(this.slow?110:30))return;this.fT=n;L[0].put(['f',++this.fq,t,d]);return;}
     const p=['r',++this.sq,t,d];this.sent.set(this.sq,p);if(this.sent.size>400)this.sent.delete(this.sq-400);this.out(p,L);}
   out(p,L=this.best()){if(L[0]?.kind==='direct'){L[0].put(p);return;}let K=L.length?L.map(w=>w.k):this.lobby.W.L;if(K.some(l=>l.q&&l.up))K=K.filter(l=>l.q);this.air(p,...K);}
   take(from,p,w){if(!Array.isArray(p)||!w)return;const n=now();
@@ -74,7 +74,7 @@ export class Net{
     else if(p[0]==='f'){if(p[1]>this.rf){this.rf=p[1];this.got(p[2],p[3]);}}
     else if(p[0]==='r'){const q=p[1]|0;this.top=Math.max(this.top||0,q);if(q<=this.rx||this.hold.has(q)||q>this.rx+2000)return;this.hold.set(q,p);this.flow();}}
   flow(){let p;while(!this.end&&(p=this.hold.get(this.rx+1))){this.hold.delete(++this.rx);this.gap=0;if(p[2]==='#s')this.rtcIn(p[3]);else if(p[2])this.got(p[2],p[3]);}}
-  beat(n){if(n-(this.pT||0)>900){this.pT=n;for(const w of this.ways.values())if(w.kind!=='relay'||w.k.up)w.put(['p',n,this.sq]);}
+  beat(n){if(n-(this.pT||0)>900){this.pT=n;this.pn=(this.pn||0)+1;for(const w of this.ways.values())if(w.kind!=='relay'||w.k.up&&(!this.slow||this.pn%4===0||!this.direct))w.put(['p',n,this.sq]);}
     /* something is missing: ask for it, and after a while go on without it */if((this.top||0)>this.rx){if(!this.gap)this.gap=this.nk=n;else if(n-this.gap>7000){const k=Math.min(...this.hold.keys(),this.top+1);this.rx=k-1;this.gap=0;this.flow();}else if(n-this.nk>240){this.nk=n+Math.min(900,(n-this.gap)*.4);this.out(['n',this.rx+1]);}}else this.gap=0;
     this.radio_(n);if(this.host&&!this.c&&n>(this.rtN||0)&&!this.rtc?.on&&this.rtK<6)this.rtcOut();}
   met(){if(this.up||this.end||!this.pid)return;this.up=true;this.host=this.id<this.pid;this.last=now();this.rtK=0;this.rtN=0;this.hi();setTimeout(()=>{if(this.up&&!this.end){this.fire('join');this.ring();this.flow();}},0);setTimeout(()=>{if(!this.c&&!this.end)try{this.P?.destroy();}catch{}},7000);}
