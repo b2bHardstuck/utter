@@ -546,10 +546,12 @@ layout(location=0) in vec3 position; in vec4 iP,iV,iS,iA,iC,iD,iE; // iP pos,bir
 uniform mat4 uVi,uPr; uniform float uClass; out vec2 vU; out vec4 vC; out vec3 vE,vLt; out float vF,vZ,vT,vA; flat out int vTy; out vec3 vWp; out float vRot; out float vSz; flat out float vS1; out vec3 vVl; out vec3 vCr,vCu;
 vec3 curl(vec3 p,float t){vec3 q=p*.7;return vec3(vn(q+vec3(t,0,3.))-vn(q.zyx+vec3(5.,t,0.)),vn(q.yzx+vec3(0,9.,t))-vn(q+vec3(t,2.,7.)),vn(q.zxy+vec3(4.,t,1.))-vn(q.yxz+vec3(t,8.,0)));}
 void main(){ float age=uTime-iP.w,L=abs(iV.w); int ty=int(iA.x); bool add=ty==0||ty==3||ty==4||ty==6||ty==7||ty==9; vT=age/L; vTy=ty; gl_Position=vec4(2,2,2,1); 
-#ifdef FUSE
+#ifdef FUSS
+ if(age<0.||age>L||ty!=2)return;
+#elif defined(FUSE)
  if(age<0.||age>L||ty>1)return;
 #else
- if(age<0.||age>L||(uClass<.5)==add||ty<2)return;
+ if(age<0.||age>L||(uClass<.5)==add||ty<3)return;
 #endif
 
  float k=max(iA.y,.001),e=(1.-exp(-k*age))/k; vec3 p=iP.xyz+iV.xyz*e+vec3(0,-iA.z*.5*age*age,0); vec3 vel=iV.xyz*exp(-k*age)+vec3(0,-iA.z*age,0); int fl=int(iE.x);
@@ -574,7 +576,7 @@ export const PF = /* glsl */`
 out vec4 o; in vec2 vU; in vec4 vC; in vec3 vE,vLt,vWp; in float vF,vZ,vT,vA,vRot,vSz; flat in float vS1; in vec3 vVl,vCr,vCu; flat in int vTy; uniform sampler2D g2; uniform vec2 uTr;
 void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float r=length(q); float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2,0))),0).a; if(z<=0.)z=1e4; float soft=sat((z-vZ)*(vTy==3||vTy==6?8.:1.6))*sat((vZ-.12)*2.2); if(soft<=0.)discard; vec3 c=vec3(0); float a=0.;
  float li=cos(vRot),lj=sin(vRot);
- if(vTy==2){ /* smoke is one body: every puff reads the same block of eddies, at the place in the world where it is, so that they grow together */ vec3 P=vWp+(vCr*q.x+vCu*q.y)*vSz; float fr=exp2(floor(log2(3.1/clamp(vS1,.16,3.2))+.5)); vec3 k=P*fr-vec3(0,uTime*.32*fr,0)+vT*.6; vec3 wp=vec3(vn(k*.8),vn(k*.8+5.1),vn(k*.8+9.7))-.5; float n=fbm3(k+wp*1.1),d0=(1.-r)*1.45+(n-.5)*(1.5+.6*vT)-.12; float d=smoothstep(0.,1.15,d0); d*=1.25-.25*d; if(d<=0.)discard; vec3 l3=normalize(vec3(li,lj,.45)),lw=vCr*l3.x+vCu*l3.y; float n2=fbm3(k+wp*1.1+lw*.42); float lt=sat(.46+(n-n2)*2.6+dot(q,l3.xy)*.30+.12*(1.-d)); a=d*vA*smoothstep(1.,.25,vT)*.92; a*=smoothstep(.1,1.05,vZ/max(vSz,.2)); vec3 L=vLt/(1.+.45*max(vLt.r,max(vLt.g,vLt.b))); L=mix(vec3(lum(L)),L,.72); c=vC.rgb*L*(.16+1.75*lt)*a+vE*vC.w*a*(.3+lt); }
+ if(vTy<3)discard;
  else if(vTy==3){ float w=exp(-q.x*q.x*7.)*sat(1.-q.y*q.y); c=mix(vE,vC.rgb,w)*w*w*vC.w*vA; }
  else if(vTy==4){ float g=exp(-r*r*5.)-.0067; c=vC.rgb*max(g,0.)*vC.w*vA; }
  else if(vTy==5){ float w=exp(-q.x*q.x*6.)*sat(1.-abs(q.y)); float n=sat(1.-r); a=w*.55*vA; vec3 rf=skyL(normalize(vec3(q.x,1.,q.y)))*.5; c=(vLt*vC.rgb*1.6+rf*.25*n)*a+vE*vC.w*a; }
@@ -592,6 +594,28 @@ void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float z=texelFetch(g2,ive
  if(vTy==0){ float x=q.x*(1.12+.62*q.y),y=q.y*.92+.14; w=exp(-(x*x*3.3+y*y*2.5))*smoothstep(1.,.45,abs(q.x))*smoothstep(1.,.5,abs(q.y)); heat=mix(1.08,.42,vT*vT)-.16*sat(q.y); soot=.10; }
  else { float r2=dot(q,q); w=exp(-r2*2.9)-.058; heat=sat(1.22-vT*1.55); soot=1.; w*=smoothstep(1.,.5,vT)*1.1; }
  /* each breath of gas carries its own lumps along with it */ w*=.35+1.3*vn(vec3(q*1.9,vF*9.7+vT*1.5)); w*=soft*vA; if(w<=.0015)discard; o0=vec4(vC.rgb*vC.w*w,w); o1=vec4(heat,vZ,vSz,0)*w; o2=vec4(vVl,soot)*w; }
+`;
+// smoke, gas, dust and mist in the same way: first how much of it hangs in the air, in which colour and light, then one look through all of it (SMOKEF)
+export const PSF = /* glsl */`
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2; in vec2 vU; in vec4 vC; in vec3 vE,vLt,vWp; in float vF,vZ,vT,vA,vRot,vSz; flat in float vS1; in vec3 vVl,vCr,vCu; flat in int vTy; uniform sampler2D g2; uniform vec2 uTr;
+void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2,0))),0).a; if(z<=0.)z=1e4; float soft=sat((z-vZ)*1.4+.10)*sat((vZ-.12)*2.2)*smoothstep(.1,1.05,vZ/max(vSz,.2)); if(soft<=0.)discard;
+ float r2=dot(q,q),w=(exp(-r2*2.2)-.11)*smoothstep(1.,.25,vT); if(w<=0.)discard; w*=(.45+1.1*vn(vec3(q*1.6,vF*7.3+vT*1.2)))*vA*soft*1.5; if(w<.0012)discard;
+ vec3 L=vLt/(1.+.45*max(vLt.r,max(vLt.g,vLt.b))); L=mix(vec3(lum(L)),L,.72); o0=vec4(vC.rgb*L*w,w); o1=vec4(vE*vC.w*w,vZ*w); o2=vec4(vSz,0,0,0)*w; }
+`;
+export const SMOKEF = /* glsl */`
+out vec4 o; uniform sampler2D tF0,tF1,tF2; uniform vec2 uTr;
+#ifdef MOB
+#define SN 3
+#else
+#define SN 5
+#endif
+float puff(vec3 p,vec4 wg,out float n){ vec3 w=vec3(vn(p*1.1),vn(p*1.1+7.3),vn(p*1.1+3.1))-.5; vec3 k=p+w*.55; vec4 g=vec4(vn(k*.8),vn(k*1.9+4.1),vn(k*4.3+w+1.7),wg.w>.05?vn(k*9.7+w*2.):.5)-.5; n=sat(dot(g,wg)*1.15/sqrt(dot(wg,wg))+.5); return n; }
+void main(){ vec2 uv=gl_FragCoord.xy/uTr; vec4 A=textureLod(tF0,uv,0.); if(A.a<.008)discard; vec4 B=textureLod(tF1,uv,0.),C=textureLod(tF2,uv,0.); float iw=1./A.a,z=B.a*iw,sz=clamp(C.r*iw,.05,3.2),D=A.a; vec3 al=A.rgb*iw,gl=B.rgb*iw; if(z<.001||bad(al))discard;
+ vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); float ls=log2(sz); vec4 wg=exp(-pow(vec4(ls-.9,ls+.25,ls+1.4,ls+2.6),vec4(2.))*.36)*vec4(1.,.85,.62,.45)+vec4(0,.05,.06,.04); wg/=wg.x+wg.y+wg.z+wg.w;
+ float jt=bn(gl_FragCoord.xy,6).x,T=1.,L=sz*1.5,De=1.7*(1.-exp(-D*.95)); vec3 S=vec3(0),up=vec3(0,uTime*.34,0),ld=normalize(uSunD+vec3(0,.5,0))*sz*.33; float n,m;
+ for(int i=0;i<SN;i++){ float s=(float(i)+jt)/float(SN),e=2.*s-1.,ba=De*(1.-e*e*.7); vec3 p=P+d*(s-.5)*L-up; puff(p,wg,n); float de=ba*1.2-(1.-n)*.72+.04; if(de<=0.)continue; float dn=smoothstep(0.,1.1,de)*1.9/float(SN)*min(1.,.35+D*1.5);
+  puff(p+ld,wg,m); float lt=sat(.50+(n-m)*1.5+.22*(1.-ba)); float a=1.-exp(-dn*1.6); S+=T*a*(al*(.20+1.7*lt)+gl*(.3+lt)); T*=1.-a; if(T<.03)break; }
+ float ho=holeOcc(P); o=vec4(S*ho,(1.-T)*ho); }
 `;
 export const FIREV = /* glsl */`
 layout(location=0) in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }
