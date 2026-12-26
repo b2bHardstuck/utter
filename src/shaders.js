@@ -50,6 +50,8 @@ vec3 sky(vec3 d){float u=atan(d.x,-d.z)/(2.*PI)+.62+uSkyR;float v=acos(clamp(d.y
  float hz=smoothstep(.0,-.22,d.y); c=mix(c,uAmb*.75,hz); return c+uFlash*vec3(.55,.65,.95)*(.35+.65*sat(d.y));}
 float holeOcc(vec3 p){float o=1.;vec3 r=p-uCam;float l=length(r);r/=l;for(int i=0;i<2;i++)if(uHole[i].w>0.){vec3 c=uHole[i].xyz-uCam;float t=dot(c,r);float b=length(c-r*t);if(l>t)o*=smoothstep(uHole[i].w*.97,uHole[i].w*1.05,b);}return o;}
 vec3 skyL(vec3 d){return min(sky(d),vec3(2.2));}
+/* the haze between the eye and something that glows or drifts at depth z: it is dimmed by it, and the lit haze lies over it. zs: how deep the solid picture is there */
+uniform sampler2D uVl; vec4 mist(vec4 o,float z,float zs,vec2 uv){ vec4 v=textureLod(uVl,uv,0.); if(v.a>=.995||bad(v))return o; zs=zs<=0.||zs>70.?70.:zs; float ts=max(v.a,.004),t=pow(ts,clamp(z/zs,0.,1.)); return vec4(o.rgb*t+v.rgb*(1.-t)/max(1.-ts,.02)*o.a,o.a); }
 `;
 export const TRACE = /* glsl */`
 #define GR uGR
@@ -345,12 +347,12 @@ void main(){
   }
   else { al=vec3(.003); ro=1.; }
   if(uChg>.25&&uVM<.5&&gl_FrontFacing&&(id==0||id==9)){ /* so much light in the chest that it shines through the cloth, and the ribs stand dark in it */ vec3 dq=q-vec3(0.,1.33,.04); float hg_=exp(-dot(dq,dq)*34.),rb=smoothstep(.25,.75,.5+.5*sin(q.y*128.+abs(q.x)*38.)),hb2=.75+.25*sin(uTime*7.3); vec3 mg=pow(max(cE,vec3(.015)),vec3(1.4)); em+=mg*hg_*sat((uChg-.25)*1.1)*(.35+1.9*rb*smoothstep(.02,.05,abs(q.x)))*hb2*1.5; }
-  if(!gl_FrontFacing&&uVM<.5&&id!=7&&id!=10){ /* under the cloth there is no body but a piece of night */ vec3 mg=pow(max(cE,vec3(.02)),vec3(1.4)); float nb=fbm3(q*6.+vec3(0,-uTime*.22,uTime*.05)),st=vn(floor(q*150.)); float nr=smoothstep(6.,1.8,length(vW-uCam)); em+=mg*pow(nb,2.6)*(.35+1.6*uChg)*(.4+.6*nr)+mix(vec3(1.),mg,.5)*step(.975,st)*(.5+.5*sin(uTime*3.+st*700.))*nr*(.4+1.*uChg); al*=.45; }
+  if(!gl_FrontFacing&&uVM<.5&&id!=7&&id!=10){ /* under the cloth there is no body but a piece of night */ vec3 mg=pow(max(cE,vec3(.02)),vec3(1.4)); float nb=fbm3(q*6.+vec3(0,-uTime*.22,uTime*.05)),st=vn(floor(q*150.)); float nr=smoothstep(6.,1.8,length(vW-uCam)); /* faint at rest; however strong the magic, it stays a depth and never becomes a painted surface */ vec3 ni=mg*pow(nb,3.2)*(.13+.85*min(uChg,1.3))*(.4+.6*nr); ni/=1.+1.6*max(max(ni.r,ni.g),ni.b); em+=ni+mix(vec3(1.),mg,.5)*step(.975,st)*(.5+.5*sin(uTime*3.+st*700.))*nr*(.25+.7*min(uChg,1.3)); al*=.45; }
   /* power on its way to the wand: it shows through skin, leather and cloth as light in fine branching lines, and runs along them */
   if(uChg>.17&&id!=7&&id!=12&&id!=10){ float g=sat((uChg-.15)*1.05); vec3 k=q*(uVM>.5?vec3(1.,1.,.55):vec3(.62,.40,.62)); float v1=abs(fbm3(k*19.+3.)-.5),v2=abs(fbm3(k*47.+9.)-.5),al1=uVM>.5?vL.z:abs(q.y-1.25)*.9; float reach=smoothstep(0.,.10,g*(uVM>.5?.72:1.5)-al1+.06); float f1=fwidth(v1)*1.6,f2=fwidth(v2)*1.5,w1=clamp(f1,.0016,.09),w2=clamp(f2,.0016,.09),ve=(1.-smoothstep(w1*.25,w1,v1))*min(1.,.016/w1)+.6*(1.-smoothstep(w2*.25,w2,v2))*smoothstep(.14,.03,v1)*min(1.,.010/w2)+(uVM>.5?.10:.26)*exp(-v1*(uVM>.5?70.:26.)),ru=.30+1.1*pow(.5+.5*sin(al1*34.+uTime*15.),4.); vec3 mg=pow(max(cE,vec3(.015)),vec3(1.5)); em+=mg*g*g*reach*ve*ru*(uVM>.5?3.4:4.6); em+=mg*g*g*reach*.035*exp(-al1*5.); }
   al*=ao; em*=mix(.5,1.,ao);
 #ifdef SHARD /* light in the breaks, and the inside of every piece is nothing but light */
-  float n7=fbm3(vL*26.),cw=.004+.012*smoothstep(.35,.7,fbm3(vL*9.))*min(vSh.x+.25,1.3),ed=abs(vEg)+(n7-.5)*.022,ck=smoothstep(cw,cw*.25,ed),gw=exp(-max(ed,0.)*38.); vec3 hc=cE/max(max(max(cE.r,cE.g),cE.b),.01); em+=hc*(ck*4.2*vSh.x+gw*.42*vSh.x*vSh.x+vSh.y*(gl_FrontFacing?.20+.5*n7*n7:2.4)); al*=1.-.6*sat(vSh.y*.5);
+  float n7=fbm3(vL*26.),cw=.004+.012*smoothstep(.35,.7,fbm3(vL*9.))*min(vSh.x+.25,1.3),ed=abs(vEg)+(n7-.5)*.022,ck=smoothstep(cw,cw*.25,ed),gw=exp(-max(ed,0.)*38.); vec3 hc=cE/max(max(max(cE.r,cE.g),cE.b),.01); em+=hc*(ck*4.2*vSh.x+gw*.42*vSh.x*vSh.x+vSh.y*(gl_FrontFacing?.20+.5*n7*n7:mix(3.4*pow(fbm3(vL*7.+vec3(0,-uTime*.8,uTime*.2)),2.6)*(.45+1.1*n7*n7),1.9,smoothstep(1.1,2.2,vSh.y)))); al*=1.-.6*sat(vSh.y*.5);
 #endif
 #if MATID==7
   if(uDis>0.){float d=fbm3(vW*5.)*.9+.05;if(d<uDis)discard;em+=cE*26.*smoothstep(.09,0.,d-uDis);}
@@ -454,10 +456,17 @@ void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec4 g=texelFetch(tG,p,0),d0=texelF
 // ---------- volumetric light: marched fog with sun shafts and every spell light
 export const VOL = /* glsl */`
 out vec4 o; in vec2 vUv; uniform sampler2D g2,hV; uniform vec2 uFull; uniform float uFog,uReset;
+#ifdef MOB
+#define LV_N 4
+#else
+#define LV_N 6
+#endif
+/* does this light reach this point of the air, or is there stone in between */
+float lv(vec3 p,vec3 l,float dl,float w,float j){ float e=max(dl-w-.45,0.); if(e<.3)return 1.; vec3 d=l/dl; for(int i=0;i<LV_N;i++){ float t=e*(float(i)+j)/float(LV_N); ivec3 c=ivec3(floor((p+d*t-uOG)/${VS})); if(any(lessThan(c,ivec3(0)))||any(greaterThanEqual(c,ivec3(uGR))))continue; if(texelFetch(uVox,c,0).r>.002)return 0.; } return 1.; }
 void main(){ float z=texelFetch(g2,ivec2(vUv*uFull),0).a; if(z<=0.||z>70.)z=70.; vec4 a=uInvVP*vec4(vUv*2.-1.,1.,1.); vec3 d=normalize(a.xyz/a.w-uCam); float cz=dot(d,uCamF); float T=min(z/max(cz,.2),62.); vec4 r=bn(gl_FragCoord.xy,3); const int S=VL_N; vec3 L=vec3(0); float tr=1.; float pt=0.; float mu=dot(d,uSunD); float ph=mix(.09,.55*pow(sat(mu*.5+.5),7.)+.06,.8);
  for(int i=0;i<S;i++){ float f=(float(i)+r.x)/float(S); float t=T*f*f*.65+T*f*.35; float dt=t-pt; pt=t; vec3 p=uCam+d*t; float rad=length(p.xz)-uSpan+22.7; float fn=fbm3((p-vec3(uDrift.x,uTime*.02,uDrift.y))*.17+vec3(uTime*.03,0.,uTime*.02)); float veil=uVeil>.01?1.+uVeil*2.6*smoothstep(.46,.80,vn(vec3((p.x-uDrift.x*3.2)*.11,p.y*.035-uTime*.12,(p.z-uDrift.y*3.2)*.11))):1.; float de=uFog*veil*(uBank*exp(-max(p.y+.35,0.)*1.25)*smoothstep(.40,.66,fn)+exp(-max(p.y+1.,0.)*.21)*(.25+1.5*smoothstep(.3,.75,fn))+.07+.62*smoothstep(27.,46.,rad)*exp(-max(p.y+6.,0.)*.06));
   vec4 sc=uShM*vec4(p,1.); float v=any(greaterThan(abs(sc.xyz-.5),vec3(.5)))?1.:textureLod(uShadow,vec3(sc.xy,sc.z-.001),0.); vec3 s=uSunC*vec3(.80,.92,1.12)*v*ph*.50+uAmb*1.2+uFlash*vec3(.3,.36,.5)*.5; s*=uFogC;
-  for(int k=0;k<min(uN,LS_N+LS_N);k++){vec3 l=uLP[k].xyz-p;float d2=dot(l,l);float dl=sqrt(d2);if(dl<uLC[k].w)s+=uLC[k].rgb*.052*sat(1.-dl/uLC[k].w)/(d2+uLP[k].w*uLP[k].w+.25);}
+  for(int k=0;k<min(uN,LS_N+LS_N);k++){vec3 l=uLP[k].xyz-p;float d2=dot(l,l);float dl=sqrt(d2);if(dl<uLC[k].w){vec3 g=uLC[k].rgb*.052*sat(1.-dl/uLC[k].w)/(d2+uLP[k].w*uLP[k].w+.25); if(max(g.r,max(g.g,g.b))>.004)g*=lv(p,l,dl,uLP[k].w,fract(r.y+float(i)*.618+float(k)*.37)); s+=g;}}
   float e=exp(-de*dt); L+=tr*(1.-e)*s; tr*=e; }
  vec4 c=vec4(L,tr); vec4 q=uPrevVP*vec4(uCam+d*min(T,24.),1.); vec2 u=q.xy/q.w*.5+.5; if(uReset<.5&&all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1)))){vec4 h=textureLod(hV,u,0.);c=mix(c,h,.86*step(length(h.rgb-c.rgb),1.5+length(c.rgb)*3.));} if(bad(c))c=vec4(0,0,0,1); o=c; }
 `;
@@ -584,7 +593,7 @@ void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float r=length(q); float 
  else if(vTy==7){ float an=atan(q.y,q.x); float s=pow(abs(cos(an*2.)),26.)*exp(-r*3.2)+exp(-r*r*46.)*2.; c=vC.rgb*s*vC.w*vA*(.6+.4*sin(uTime*30.+vF)); }
  else if(vTy==8){ float n=fbm3(vec3(vU*vec2(3.,2.),vF*.13+vWp.x)); float w=smoothstep(1.,.35,r)*smoothstep(.34,.62,n); a=w*.85*vA; c=vC.rgb*vLt*(1.+1.5*n)*a+vE*vC.w*a; }
  else { float w=smoothstep(1.,.2,r)*(.6+.4*fbm3(vec3(vU*3.,uTime))); c=vC.rgb*w*vC.w*vA; }
- soft*=holeOcc(vWp); o=vec4(c*soft,a*soft); }
+ soft*=holeOcc(vWp); o=mist(vec4(c*soft,a*soft),vZ,z,gl_FragCoord.xy/uTr); }
 `;
 // ---------- fire. Every flame is first only a soft amount of burning gas in the air: how much, how hot, how far away, how it moves. All of it is added up, and then
 // the whole is looked into once, step by step from front to back, through turbulence that rises with it (FIREF). Nothing in it is a picture, and nothing has an edge of its own
@@ -617,7 +626,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uTr; float zs=texelFetch(g2,ivec2(uv*vec2(t
  float jt=.2+.6*bn(gl_FragCoord.xy,6).x,T=1.,L=sz*1.5,De=1.7*(1.-exp(-D*.95)); vec3 S=vec3(0),up=vec3(0,uTime*.34,0),ld=normalize(uSunD+vec3(0,.5,0))*sz*.33; float n,m;
  for(int i=0;i<SN;i++){ float s=(float(i)+jt)/float(SN),e=2.*s-1.,ba=De*(1.-e*e*.7); vec3 p=P+d*(s-.5)*L-up; vec3 w=bend(p); n=puff(p,w,wg,ig); float de=ba*1.2-(1.-n)*.72+.04; if(de<=0.)continue; float dn=smoothstep(0.,1.1,de)*1.9/float(SN)*min(1.,.35+D*1.5);
   m=puff(p+ld,w,wg,ig); float lt=sat(.50+(n-m)*1.5+.22*(1.-ba)); float a=1.-exp(-dn*1.6); S+=T*a*(al*(.20+1.7*lt)+gl*(.3+lt)); T*=1.-a; if(T<.03)break; }
- float ho=holeOcc(P)*fr0; o=vec4(S*ho,(1.-T)*ho); }
+ float ho=holeOcc(P)*fr0; o=mist(vec4(S*ho,(1.-T)*ho),z,zs,uv); }
 `;
 export const FIREV = /* glsl */`
 layout(location=0) in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }
@@ -643,7 +652,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uTr; float zs=texelFetch(g2,ivec2(uv*vec2(t
   float dt=3./float(FN); vec3 em=mix(deep*.10,deep,smoothstep(.06,.24,te)); em=mix(em,mid,smoothstep(.20,.55,te)); em=mix(em,core,smoothstep(.55,1.,te)); em*=den*mix(.18+1.25*te,.05+1.75*te,soot);
   float tau=den*(.22+soot*(1.1+2.8*sat(1.-te*1.5)))*dt; /* what has burnt out is dark, and takes the light of what still burns behind it */ vec3 dk=am*vec3(.085,.076,.070)*(.3+1.5*n)*soot*2.+deep*.05*soot*sat(te+.2);
   S+=T*(em*dt+dk*(1.-exp(-tau))); T*=exp(-tau); if(T<.03)break; }
- float ho=holeOcc(P)*fr0; o=vec4(S*ho,(1.-T)*ho); }
+ float ho=holeOcc(P)*fr0; o=mist(vec4(S*ho,(1.-T)*ho),z,zs,uv); }
 `;
 // ---------- ribbons, beams, shells and shock rings share one emissive forward shader
 export const RV = /* glsl */`
@@ -686,7 +695,7 @@ void main(){ float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2
   if(cA.x>=2.){ /* the star this one spell is written with: so many points, joined over so many */ float np=min(floor(cA.x)-2.+.01,9.),ks=min(cA.y,floor((np-.5)*.5)),of=.775*cos(3.14159*ks/np),b=-uTime*uQ.y*.9; for(int j=0;j<9;j++){ if(float(j)>=floor(np))break; float t=b+float(j)*6.28318/floor(np); vec2 v=vec2(cos(t),sin(t)); d=min(d,max(abs(dot(q,v)-of)-.0013,r-.775)); if(cA.z>.5)d=min(d,abs(length(q-v*.775)-.055-.05*fract(cA.z*7.))-.0014); } d=min(d,abs(r-max(.12,of*mix(.55,.95,fract(cA.z*13.))))-.0015); }
   else for(int i=0;i<2;i++){float b=float(i)*1.0472-uTime*uQ.y*.9;float e=1e3;for(int j=0;j<3;j++){float t=b+float(j)*2.0944;e=min(e,.3875-dot(q,vec2(cos(t),sin(t))));}d=min(d,max(abs(e)-.0013,r-.775));}
   /* it is burnt into the air by points of fire that run along it: white where one has just passed, then orange, then only embers that flare and die */ float a0=atan(q.y,q.x)/6.28318+.5,mx=max(max(cE.r,cE.g),cE.b); float n=fbm3(vec3(q*9.,uTime*.6)),mf=fbm3(vec3(q*34.,uTime*1.9+3.)); float ln=smoothstep(aa,-aa,d)*min(1.,.0032/aa+.30); float sd=r>.80?1.:-1.,hd=0.; for(int i=0;i<3;i++){float f=fract(a0*sd-uTime*(.21+.05*float(i))-float(i)*.37);hd+=exp(-f*(13.+4.*float(i)));} float em=.16+1.5*pow(n,1.6)+2.8*pow(mf,3.2); float g=ln*(em+hd*1.7),ha=exp(-max(d,0.)*70.)*.11*smoothstep(1.02,.94,r)*(.35+n+hd*.9); vec3 dE=cE*cE/max(mx,1e-3); c=(mix(dE,mix(cE,vec3(mx),.45),sat(hd*.8+pow(mf,3.)*1.4))*g+dE*ha)*uI*.62; if(uQ.w>1.5){ /* written by hand: only what the point has already passed is there, white-hot right behind it */ float dn=uQ.z*1.03-a0; c*=smoothstep(0.,.012,dn)*(1.+4.5*exp(-max(dn,0.)*22.)*step(uQ.z,.999)); }else c*=smoothstep(0.,.10,uAl*1.10-fract(a0+.13*floor(r*4.))); c*=step(r,1.)*min(1.,uAl*1.6); soft=1.; }
- if(uKind==4)soft*=holeOcc(vW); o=vec4(c*soft,sat(a)*soft); }
+ if(uKind==4)soft*=holeOcc(vW); o=mist(vec4(c*soft,sat(a)*soft),vZ,z,gl_FragCoord.xy/uTr); }
 `;
 export const XF = `out vec4 o;in vec2 vU;in vec3 vW,vN;in float vZ;uniform vec4 uQ;uniform float uAl;uniform sampler2D g2;uniform vec2 uTr;uniform int uKind;void main(){float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2,0))),0).a;if(z>0.&&vZ>z)discard;vec2 q=vU*2.-1.;float r=length(q);if(uKind==9){float w=smoothstep(.0,.8,r)*smoothstep(1.,.85,r);o=vec4(q/max(r,.01)*w*uAl*.05,0,0);}else{float n=fbm3(vec3(vU*4.+vec2(0,-uTime*1.8),uTime)),m=fbm3(vec3(vU*4.+vec2(5,-uTime*1.8),uTime));o=vec4((vec2(n,m)-.5)*.03*uAl*smoothstep(1.,.2,r),0,0);}}`;
 export const RAINV = `layout(location=0) in vec3 position;in vec4 iR;uniform mat4 uVi,uPr;uniform vec3 uOff,uVel;uniform vec2 uTr;uniform int uPk;out vec2 vU;out float vZ,vK,vTh;out vec3 vLt;flat out float vR;

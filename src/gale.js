@@ -65,7 +65,7 @@ void main(){ vec3 d=normalize(vW-uCam),iv=1./(d+vec3(equal(d,vec3(0)))*1e-5),a=(
   vec3 al=mix(cA,cG,sat(r.x*1.15/(rho+.01))),L=uAmb*(.62+.5*q.y)+uSunC*.17*li*ph+ll*(.4+.6*n)+uFlash*.35; vec3 c=al*L*1.55;
   if(uGlow>0.){ float te=min(r.z,1.3)*(uHot>.5?.12+1.15*n*n:.35+.6*n)*(1.05-.25*q.y); vec3 em=mix(hue*hue*hue*.10,hue*hue*.8,smoothstep(.12,.42,te)); em=mix(em,mix(hue,vec3(1.,.84,.5),.38)*2.6,smoothstep(.5,1.05,te)); c=c*mix(1.,.35,sat(te)*uHot)+em*uGlow*smoothstep(.02,.2,te)*(.35+1.5*te*te); }
   S+=T*c*(1.-e); mz+=T*(1.-e)*t; T*=e; if(T<.02)break; }
- float A=1.-T; if(A<.003)discard; float ho=holeOcc(uCam+d*(mz/A)); o=vec4(S*ho,A*ho); }
+ float A=1.-T; if(A<.003)discard; float ho=holeOcc(uCam+d*(mz/A)); o=mist(vec4(S*ho,A*ho),mz/A*dot(d,uCamF),z,gl_FragCoord.xy/uTr); }
 `;
 const QF=/* glsl */`out vec4 o; uniform sampler2D tW,g2; uniform vec2 uTr;
 /* the air is worked out on a coarser net than the picture. Each point takes what belongs to its own depth from the net around it, so that nothing shines through or eats into what stands in front */

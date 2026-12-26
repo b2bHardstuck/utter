@@ -7,7 +7,7 @@ const A=v3(),B=v3(),C=v3(),D=v3(),E=v3(),P=v3(),qa=new Qn(),qb=new Qn(),UP=v3(0,
 const DENS={ice:.95,crystal:1.5,gold:5,metal:4,nature:.55,wood:.6,flesh:.9},TOUGH={metal:1.9,gold:1.6,ice:.72,crystal:.9,nature:.62};
 export class Walls{
   constructor(G){this.G=G;this.B=[];this.S=[];this.gid=0;this.thT=0;}
-  clear(){for(const b of this.B)this.drop(b);this.B.length=0;for(const s of this.S)s.dead=1;this.S.length=0;}
+  clear(){this.dark(1);for(const b of this.B)this.drop(b);this.B.length=0;for(const s of this.S)s.dead=1;this.S.length=0;}
   group(magic=0){return{id:++this.gid,magic,dirty:0};}
   // m: what is seen, p and h: the box it fills, q: how that stands, D: how long it stays
   block(sp,o){const b={wall:1,sp,by:sp?.by,m:o.m,M:o.M,g:o.g,h:o.h.clone(),p:o.p.clone(),p0:o.p.clone(),q:o.q.clone(),hp:o.hp,hp0:o.hp,t:0,T:o.D,rt:o.rise??.26,dp:o.depth??1.5,st:o.loose?2:0,kd:o.kd||'stone',col:null,body:null,j:0,pl:0,r:hypot(o.h.x,o.h.y,o.h.z)*.8,mass:8*o.h.x*o.h.y*o.h.z*(DENS[o.M?.bodyK]||2.2),sl:0};
@@ -36,10 +36,12 @@ export class Walls{
   // what nothing holds up any more comes down
   settle(g){const first=!g.set;if(first){if(this.B.some(b=>b.g===g&&b.st===0&&!b.gone))return;g.set=1;}g.dirty=0;const L=this.B.filter(b=>b.g===g&&b.st===1&&!b.gone).sort((a,b)=>a.p.y-a.h.y-b.p.y+b.h.y),ok=new Set();for(const b of L){if(b.gd===2||b.gd&&b.p.y-b.h.y-this.G.W.groundH(b.p.x,b.p.z)<.55){ok.add(b);continue;}if(g.magic&&!b.up)continue;let lo=9,hi=-9;qb.copy(b.q).invert();for(const o of ok){if(abs(o.p.y+o.h.y-b.p.y+b.h.y)>.24)continue;A.copy(o.p).sub(b.p).applyQuaternion(qb);if(abs(A.z)>o.h.z+b.h.z)continue;const a=max(-b.h.x,A.x-o.h.x),c=min(b.h.x,A.x+o.h.x);if(c-a<.05)continue;lo=min(lo,a);hi=max(hi,c);}
       /* its middle has to stand over something */if(hi>lo&&(b.tol||lo<=b.h.x*.16&&hi>=-b.h.x*.16))ok.add(b);else if(first){/* the way it was built it stands, on bad ground too */if(hi>lo)b.tol=1;else b.gd=2;ok.add(b);}else{const s=hi>lo?(lo>0?-1:1):0;C.set(s,0,0).applyQuaternion(b.q);this.free(b,v3(C.x*.3+rr(-.2,.2),-.2,C.z*.3+rr(-.2,.2)),{x:rr(-.5,.5)-C.z*s*1.2,y:rr(-.3,.3),z:rr(-.5,.5)+C.x*s*1.2});}}}
-  step(dt){if(dt<=0)return;const G=this.G,W=G.W;for(let i=this.B.length-1;i>=0;i--){const b=this.B[i];if(b.gone){this.B.splice(i,1);continue;}b.t+=dt;b.j=max(0,b.j-dt*5);const m=b.m;
+  // what no longer stands lets the light through again
+  dark(all){const L=this.VL;if(L)for(let i=L.length-1;i>=0;i--){const e=L[i];if(all||e.b.gone||e.b.st!==1){if(e.W===this.G.W)e.W.voxFree(e.L);L.splice(i,1);}}}
+  step(dt){if(dt<=0)return;const G=this.G,W=G.W;this.dark();for(let i=this.B.length-1;i>=0;i--){const b=this.B[i];if(b.gone){this.B.splice(i,1);continue;}b.t+=dt;b.j=max(0,b.j-dt*5);const m=b.m;
       if(b.hp<=0){this.burst(b);continue;}
       if(b.st<=1){const t=min(1,b.t/b.rt),k=1-(1-t)**3;if(b.st===0){/* it comes up out of the ground; whoever stands there is pushed aside before it closes */let free=1;for(const p of G.players){if(!p.alive||p.remote)continue;E.set(p.pos.x,p.pos.y+.9,p.pos.z);this.near(b,E,P);const a=E.x-P.x,c=E.z-P.z,l=hypot(a,c);if(l<.42&&abs(P.y-E.y)<.95&&b.by!==undefined&&!b.lift){free=0;C.set(0,0,1).applyQuaternion(b.q).setY(0).normalize();const s=(p.pos.x-b.p.x)*C.x+(p.pos.z-b.p.z)*C.z>=0?1:-1;p.push.addScaledVector(C,s*dt*75);if(p.push.length()>8)p.push.setLength(8);if(p.ground)p.vel.y=max(p.vel.y,1.6);}}
-          if(b.lift?t>=1:t>.5&&free||b.t>1.1)this.solid(b);if(t>=1&&b.col){b.st=1;if(b.g&&!b.g.set)b.g.dirty=1;if(!b.du){b.du=1;if(b.gd&&R()<.4)G.fx.p(2,A.set(b.p.x,b.p.y-b.h.y+.1,b.p.z),v3(rr(-.6,.6),.4,rr(-.6,.6)),1.1,.16,.8,{c:G.epic.soil(b.p),a:.28,drag:2,turb:.4});}}}
+          if(b.lift?t>=1:t>.5&&free||b.t>1.1)this.solid(b);if(t>=1&&b.col){b.st=1;const M=b.M;if(!b.vl&&M&&M.solid>.5&&M.liquid<.45&&M.I<25&&M.bodyK!=='ice'&&M.bodyK!=='crystal'){b.vl=1;(this.VL||(this.VL=[])).push({b,W,L:W.voxBox(b.p,b.q,b.h,1)});}if(b.g&&!b.g.set)b.g.dirty=1;if(!b.du){b.du=1;if(b.gd&&R()<.4)G.fx.p(2,A.set(b.p.x,b.p.y-b.h.y+.1,b.p.z),v3(rr(-.6,.6),.4,rr(-.6,.6)),1.1,.16,.8,{c:G.epic.soil(b.p),a:.28,drag:2,turb:.4});}}}
         P.copy(b.p);P.y-=(1-k)*b.dp-.09*Math.sin(t*PI)*(1-t*.5);if(b.j>0){P.x+=rr(-.03,.03)*b.j;P.z+=rr(-.03,.03)*b.j;}
         if(b.t>b.T){/* its time is over: it goes back to where it came from */if(!b.sl)this.G.audio.play('s_crumble',b.p,{v:.12,r:1.4});b.sl+=dt;if(b.col&&b.sl>.12){W.phys.removeCollider(b.col,true);b.col=null;b.st=3;if(b.g&&!b.g.end){b.g.end=1;}}P.y-=(b.sl/.7)**2*(b.dp+.4);if(b.sl>.7){this.drop(b);continue;}}
         m.position.copy(b.mo).applyQuaternion(b.q).add(P);m.quaternion.copy(b.q).multiply(b.mq);m.sync();continue;}
