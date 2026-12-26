@@ -91,4 +91,9 @@ if(only.includes('i')){const A=await mk(U+q),B=await mk(U+q);for(const p of[A,B]
  await A.evaluate(()=>{const G=__utter,m=G.me,f=G.foe,e=m.eye(),T=f.pos;m.yaw=Math.atan2(-(T.x-e.x),-(T.z-e.z));m.pitch=Math.atan2(T.y+1-e.y,Math.hypot(T.x-e.x,T.z-e.z));m.look();G.speak('meteor');});await S(4500);await see('meteor across');await A.close();await B.close();}
 
 if(only.includes('7')){const A=await mk(U,'no');await S(1000);await click(A,'#bDuel');await S(500);console.log('7 public link on Claude',await st(A));await shot(A,'h_no');await A.close();}
+// forbidden words between two players: each side's list holds for both, also when it changes in the middle of the duel
+if(only==='W'){const A=await mk(U+q),B=await mk(U+q);await A.evaluate(()=>{__utter.taboo.add('fire');});await near(A);await click(A,'#near button');await W(B,'__utter.askd');await click(B,'#iGo');console.log('ban',await duel(A),await duel(B));await S(1500);
+ const say=(p,t)=>p.evaluate(async t=>{const G=__utter,m=G.me;G.wait=0;m.mana=100;m.act=m.seq=m.queue=null;const n=G.casts||0;G.speak(t);return t+' -> '+((G.casts||0)>n?'cast':'refused')+' ('+G.taboo.all()+') note: '+document.getElementById('note').textContent;},t);
+ for(const p of[A,B])console.log('  ',p===A?'A':'B',await say(p,'fireball'));await B.evaluate(()=>{__utter.taboo.add('ice');});await S(700);for(const p of[A,B]){console.log('  ',p===A?'A':'B',await say(p,'ice spear'));console.log('  ',p===A?'A':'B',await say(p,'boulder'));}
+ await A.evaluate(()=>{__utter.taboo.remove('fire');});await S(700);console.log('   B after A allows fire',await say(B,'fireball'));await A.evaluate(()=>__utter.menu());await S(500);console.log('   A left:',await A.evaluate(()=>__utter.taboo.all().join()||'nothing forbidden'));await A.close();await B.close();}
 await b.close();process.exit(0);

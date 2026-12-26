@@ -12,7 +12,7 @@ let lastR=-1;export const pickRival=()=>{let i;do i=Math.floor(Math.random()*RIV
 // how good they are: how often they answer, how well they aim, how hard they hit. The first is a sparring partner, the last does not forgive
 const HARD=[{lv:0,up:12,top:.6,rt:.48,hit:.38,hk:.30,see:.10,ward:.10,cut:.35,big:.06,meet:.10,ld:.25,wait:1.75},{lv:.42,up:18,top:.88,rt:.36,hit:.45,hk:.40,see:.26,ward:.19,cut:.6,big:.22,meet:.13,ld:.70,wait:1.32},{lv:.92,up:40,top:1,rt:.24,hit:.90,hk:.42,see:.46,ward:.32,cut:.9,big:.36,meet:.20,ld:.97,wait:.60}];
 const SHOT=/^(?:bolt|weapon|barrage)$/;
-export class Bot{constructor(G,b){this.G=G;this.b=b;this.me=G.riv||RIVALS[0];this.level();this.reset();}
+export class Bot{constructor(G,b){this.G=G;this.b=b;this.kit();this.level();this.reset();}
   level(){this.H=HARD[this.G.cfg.hard??1]||HARD[1];/* somebody who is far ahead eases off a little, somebody who is behind pulls themselves together */const sc=this.G.score||[0,0],df=(sc[1]||0)-(sc[0]||0);this.lv=Math.max(0,Math.min(this.H.top,this.H.lv+(this.G.wins||0)/this.H.up-df*.07));}
   // ---- what this rival knows. It has eyes in the front of its head, it needs a moment to notice, it sees where somebody was a moment ago and guesses the rest;
   // behind a wall or in smoke it only has the last place it remembers, and its ears
@@ -29,6 +29,8 @@ export class Bot{constructor(G,b){this.G=G;this.b=b;this.me=G.riv||RIVALS[0];thi
     m.lc=f.lastC;m.age=G.t-m.at;return m;}
   // nobody there: go and look where they were, then somewhere else
   search(m){const G=this.G,b=this.b;if(!m.go||Math.hypot(m.go.x-b.pos.x,m.go.z-b.pos.z)<2.4||(m.gt||0)<G.t){if(!m.go&&m.age<6)m.go={x:m.p.x,z:m.p.z};else{const q=G.W.mid(b.pos),a=Math.random()*6.283,r=5+Math.random()*9;m.go={x:q[0]+Math.cos(a)*r,z:q[1]+Math.sin(a)*r};}m.gt=G.t+5;}return m.go;}
+  // a rival keeps to the forbidden words as well, and learns other spells where too little is left
+  kit(){const G=this.G,R=G.riv||RIVALS[0],ok=x=>!G.taboo?.hit(x);this.qk=this.fv=this.fr_=null;this.nx=null;if(this.sp&&!ok(this.sp))this.sp=null;if(!G.taboo?.all().length){this.me=R;return;}const K={...R,then:{}};for(const k of['near','mid','far','hurt','great']){let L=R[k].filter(ok);if(!L.length)L=RIVALS.flatMap(r=>r[k]).filter(ok).sort(()=>Math.random()-.5).slice(0,4);K[k]=L.length?L:['arcane bolt'];}for(const [a,c]of Object.entries(R.then))if(ok(a)&&ok(c))K.then[a]=c;this.me=K;}
   rt(k=1){return this.H.rt*(.78+Math.random()*.62)*k*(1+.4*(this.m?.st||0));}
   form(t){const F=this.fm||(this.fm=new Map());if(!F.has(t))F.set(t,weave(t,this.G.brain).parts[0]?.g||null);return F.get(t);}
   // every shot that comes is judged once, in the last moment in which something can still be done about it
