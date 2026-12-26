@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const {min,max,hypot,random:R}=Math,rr=(a,b)=>a+R()*(b-a),v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const LEAVES={water:['wet',14],blood:['wet',10],ice:['ice',10],fire:['fire',4.5],lava:['fire',7],nuclear:['fire',6],plasma:['fire',3],poison:['gas',6.5],acid:['gas',4.5]},HOT=new Set(['fire','lava','nuclear','plasma']);
-const SAY={conduct:'The lightning runs through the water',gas:'The poison catches fire',freeze:'The water freezes over',steam:'Fire and water turn to steam',spread:'The wind carries the fire',melt:'The ice melts',soaked:'Soaked: lightning bites deeper',shatter:'Frozen: a heavy blow shatters'};
+const SAY={whirl:'The whirlwind takes it up',conduct:'The lightning runs through the water',gas:'The poison catches fire',freeze:'The water freezes over',steam:'Fire and water turn to steam',spread:'The wind carries the fire',melt:'The ice melts',soaked:'Soaked: lightning bites deeper',shatter:'Frozen: a heavy blow shatters'};
 export class React{
   constructor(G){this.G=G;this.F=[];this.tk=0;}
   clear(){this.F=[];}
@@ -11,7 +11,7 @@ export class React{
   near(k,p,r){return this.F.filter(f=>f.k===k&&hypot(f.p.x-p.x,f.p.z-p.z)<f.r+r&&Math.abs(f.p.y-p.y)<2.4);}
   leave(k,p,r,by,T){if(this.F.length>22)this.F.shift();const f={k,p:p.clone(),r,by,t:0,T,live:0};this.F.push(f);return f;}
   // a spell struck here
-  strike(sp,M,p,r,o={}){const G=this.G,W=G.W;if(o.small&&r<.5||W.q_(p.x,p.z)>26)return;const g=W.floor(p.x,p.z,p.y+1.2);if(p.y-g>1.6+r)return;const at=v3(p.x,g+.05,p.z),R_=max(.9,min(3.6,r*1.5)),by=sp.by,rain=G.env.c.wet>.6&&G.env.c.snow<.4;let n=0;
+  strike(sp,M,p,r,o={}){const G=this.G,W=G.W;if(!o.small)G.live?.cling(M,p,r,o);if(o.small&&r<.5||W.q_(p.x,p.z)>26)return;const g=W.floor(p.x,p.z,p.y+1.2);if(p.y-g>1.6+r)return;const at=v3(p.x,g+.05,p.z),R_=max(.9,min(3.6,r*1.5)),by=sp.by,rain=G.env.c.wet>.6&&G.env.c.snow<.4;let n=0;
     for(const {k,v} of M.list.slice(0,2)){if(v<.22)continue;
       if(k==='lightning'){const L=this.near('wet',at,R_*1.3);if(!L.length&&rain)L.push(this.leave('wet',at,min(4,R_*1.5),by,2.2));for(const f of L){if(f.live>0)continue;f.live=1.7;f.by=by;n++;G.audio.play('zap_s',f.p,{v:.9,r:.7});this.tell('conduct',by);}}
       else if(HOT.has(k)){for(const f of this.near('gas',at,R_)){f.T=0;n++;this.flare(sp,f);this.tell('gas',by);}for(const f of this.near('ice',at,R_*.8)){f.T=0;n++;this.steam(f.p,f.r*.7);this.leave('wet',f.p,f.r,by,9);W.splat(f.p,f.r,3,.8);this.tell('melt',by);}for(const f of this.near('wet',at,R_*.6)){f.T=min(f.T,f.t+.2);n++;this.steam(f.p,f.r);this.tell('steam',by);}}

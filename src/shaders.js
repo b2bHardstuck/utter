@@ -101,7 +101,7 @@ in vec2 aEx;
 in vec4 aCol;
 #endif
 #ifdef SHARD /* aSc: the middle of the piece, aSb: its bone, two numbers of its own, on a break or not. uSh0: the heart, how much light is inside. uSh1: apart, drawn in, seconds since it burst */
-in vec3 aSc; in vec4 aSb; uniform vec4 uSh0,uSh1; out vec2 vSh; out float vEg; vec3 rod(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
+in vec3 aSc; in vec4 aSb; uniform vec4 uSh0,uSh1,uSh2; out vec2 vSh; out float vEg; vec3 rod(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}
 #endif
 #ifdef GRASS
 float hg(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -159,8 +159,8 @@ void main(){ vec3 tp=position*uE,nn=normal; vec3 sc=vec3(1.); mat4 M=modelMatrix
  { mat4 bn=getBoneMatrix(aSb.x); vec3 c=(M*(bindMatrixInverse*(bn*(bindMatrix*vec4(aSc*uE,1.))))).xyz; if(uSz.w>.01&&uSz.w!=1.)c=uSz.xyz+(c-uSz.xyz)*uSz.w; vec3 d=w.xyz-c,ax=normalize(vec3(aSb.y,aSb.z,fract(aSb.y*7.31+aSb.z*3.7))-.5+1e-3),ou=normalize(c-uSh0.xyz+ax*.12);
    float sp=uSh1.x,k=clamp(uSh1.y*1.45-aSb.z*.45,0.,1.),fl=uSh1.z; k=k*k*k; float an=sp*(aSb.y-.5)*1.5+k*(3.+7.*aSb.y)+fl*(4.+9.*aSb.y);
    d=rod(d,ax,an); nn=rod(nn,ax,an); c+=ou*sp*(.07+.24*aSb.y); vec3 q=rod(c-uSh0.xyz,vec3(0,1,0),k*2.6)*(1.-k*.97); d*=1.-.72*k; c=uSh0.xyz+q;
-   if(fl>0.){ vec3 v=normalize(ax*1.1+ou*.5+vec3(0,.42,0))*(5.+17.*aSb.z*aSb.z); c=uSh0.xyz+v*(1.-exp(-1.7*fl))/1.7-vec3(0,2.6*fl*fl,0); d=d/.28*(.34+.45*aSb.y)*(1.-smoothstep(.55,1.5+.6*aSb.y,fl)); }
-   w.xyz=c+d; vEg=aSb.w; vSh=vec2(uSh0.w,uSh0.w*(.55*sp+2.2*k+(fl>0.?2.6*exp(-fl*1.5):0.))); }
+   if(fl>0.){ vec3 v=normalize(ax*1.1+ou*.5+vec3(0,.42,0))*(5.+17.*aSb.z*aSb.z)*uSh2.y; /* uSh2: how they fall, how hard they fly, round and round, how they rise. uSh1.w: the ground */ vec3 o=v*(1.-exp(-1.7*fl))/1.7; o=rod(o,vec3(0,1,0),uSh2.z*(1.-exp(-fl*1.2))*(.6+.8*aSb.y)); float kp=1.-clamp(uSh1.y*3.,0.,1.); c=mix(uSh0.xyz,c,kp)+o*mix(1.,.75,kp)+vec3(0,(uSh2.w*(.5+aSb.y)-uSh2.x)*fl*fl,0); float ly=uSh1.w+.03+.05*aSb.y; c.y=max(c.y,ly); d=d*mix(1./.28*(.34+.45*aSb.y),1.,kp)*(1.-smoothstep(.55,1.5+.6*aSb.y,fl*mix(1.,.72,step(4.,uSh2.x)))); }
+   w.xyz=c+d; vEg=aSb.w; vSh=vec2(uSh0.w,uSh0.w*(.26*sp+2.0*k+(fl>0.?mix(.55,2.3,clamp(uSh1.y*3.,0.,1.))*exp(-fl*1.5):0.))); }
 #endif
 #endif
 #ifdef GRASS /* bends in gusts that travel over the field, away from feet and blasts, and stays down where it was trodden or burnt */
@@ -196,6 +196,9 @@ uniform vec3 cA,cB,cE; uniform vec4 pM,pS,pD; // pM: texLayer, scale, rough, met
 in vec3 vL,vNo,vW,vN; in vec4 vI; in vec2 vEx; flat in mat3 vR; flat in float vSc; uniform int uWd;
 #ifdef SHARD
 in vec2 vSh; in float vEg;
+#endif
+#if MATID==8
+uniform float uSd;
 #endif
 struct S{vec3 c;float h;vec3 n;float r;};
 #ifdef MOB
@@ -337,10 +340,12 @@ void main(){
    float bl=smoothstep(1.02-uDam.w*.55,1.14-uDam.w*.55,(1.-f)*1.2+N2*.3)*smoothstep(0.,.12,uDam.w); al=mix(al,vec3(.085,.007,.004),bl*.88); ro=mix(ro,.38,bl);
    float ic=smoothstep(1.02-uDam.z*.55,1.2-uDam.z*.55,vn(q*17.+31.)*1.0+N2*.45)*smoothstep(0.,.12,uDam.z); al=mix(al,vec3(.60,.70,.80),ic*.8); ro=mix(ro,.28,ic); wetK=max(wetK,uDam2.x*.7);
    /* no flesh, no blood: a mage is held together by what burns in the chest. It runs through veins cut into the bone and gathers where bone meets bone */
-   if(uChg>.001){ float far=length(q-vec3(0.,1.34,.0)); if(uVM>.5)far=q.z+.4; float bt=fract(uTime*.95),hb=exp(-bt*7.)+.55*exp(-pow((bt-.24)/.05,2.)); float pu=.45+.55*pow(.5+.5*sin(far*15.-uTime*5.2),3.)+.9*hb*exp(-far*1.6); vec3 k=uVM>.5?q*.8:q; float v1=abs(fbm3(k*17.+5.)-.5),v2=abs(fbm3(k*vec3(41.,29.,41.)+11.)-.5); float vein=smoothstep(.020,.006,v1)+.5*smoothstep(.016,.004,v2)*smoothstep(.12,.03,v1); float eye=smoothstep(.026,.008,length(vec3(abs(q.x)-.0255,q.y-1.6525,q.z-.050)))*(1.-uVM); vec3 mg=pow(max(cE,vec3(.02)),vec3(1.55)); em+=mg*uChg*(vein*pu*4.6+vI.x*vI.x*(.35+.5*pu)*(.5+.8*vn(k*90.+uTime*.7))*.9+eye*7.); al=mix(al,al*(.6+.8*mg),.35*sat(vI.x+vein)*min(uChg,1.)); }
+   if(uChg>.001){ float far=length(q-vec3(0.,1.34,.0)); if(uVM>.5)far=q.z+.4; float bt=fract(uTime*.95),hb=exp(-bt*7.)+.55*exp(-pow((bt-.24)/.05,2.)); float pu=.45+.55*pow(.5+.5*sin(far*15.-uTime*5.2),3.)+.9*hb*exp(-far*1.6); vec3 k=uVM>.5?q*.8:q; float v1=abs(fbm3(k*17.+5.)-.5),v2=abs(fbm3(k*vec3(41.,29.,41.)+11.)-.5); float vein=smoothstep(.020,.006,v1)+.5*smoothstep(.016,.004,v2)*smoothstep(.12,.03,v1); float eye=smoothstep(.026,.008,length(vec3(abs(q.x)-.0255,q.y-1.6525,q.z-.050)))*(1.-uVM); vec3 mg=pow(max(cE,vec3(.02)),vec3(1.55)); { /* signs are cut into the bones in rows, and are read one after the other */ vec3 g=k*88.; float row=fract(g.y*.16),on=step(.22,row)*step(row,.78),lt=step(.56,vn(floor(g)*1.7+.5))*on,rd=pow(.5+.5*sin(floor(g.y*.16)*1.9-uTime*3.1),6.); lt*=smoothstep(.75,.25,fwidth(g.y)+fwidth(g.x)); em+=mg*min(uChg,1.5)*lt*(.10+2.2*rd+.5*max(uChg-1.,0.)); /* and between them it is deep, with something like stars in it */ float neb=fbm3(k*9.+vec3(0,uTime*.10,0)); em+=mix(mg,mg.zxy,.35)*uChg*pow(neb,3.)*1.1; float st=vn(floor(k*230.)); em+=vec3(1.,.96,.88)*step(.965,st)*uChg*(.5+.5*sin(uTime*4.+st*900.))*1.6*smoothstep(5.,1.5,length(vW-uCam)); } em+=mg*uChg*(vein*pu*5.4+vI.x*vI.x*(.35+.5*pu)*(.5+.8*vn(k*90.+uTime*.7))*.9+eye*7.); al=mix(al,al*(.6+.8*mg),.35*sat(vI.x+vein)*min(uChg,1.)); }
 #endif
   }
   else { al=vec3(.003); ro=1.; }
+  if(uChg>.25&&uVM<.5&&gl_FrontFacing&&(id==0||id==9)){ /* so much light in the chest that it shines through the cloth, and the ribs stand dark in it */ vec3 dq=q-vec3(0.,1.33,.04); float hg_=exp(-dot(dq,dq)*34.),rb=smoothstep(.25,.75,.5+.5*sin(q.y*128.+abs(q.x)*38.)),hb2=.75+.25*sin(uTime*7.3); vec3 mg=pow(max(cE,vec3(.015)),vec3(1.4)); em+=mg*hg_*sat((uChg-.25)*1.1)*(.35+1.9*rb*smoothstep(.02,.05,abs(q.x)))*hb2*1.5; }
+  if(!gl_FrontFacing&&uVM<.5&&id!=7&&id!=10){ /* under the cloth there is no body but a piece of night */ vec3 mg=pow(max(cE,vec3(.02)),vec3(1.4)); float nb=fbm3(q*6.+vec3(0,-uTime*.22,uTime*.05)),st=vn(floor(q*150.)); float nr=smoothstep(6.,1.8,length(vW-uCam)); em+=mg*pow(nb,2.6)*(.35+1.6*uChg)*(.4+.6*nr)+mix(vec3(1.),mg,.5)*step(.975,st)*(.5+.5*sin(uTime*3.+st*700.))*nr*(.4+1.*uChg); al*=.45; }
   /* power on its way to the wand: it shows through skin, leather and cloth as light in fine branching lines, and runs along them */
   if(uChg>.17&&id!=7&&id!=12&&id!=10){ float g=sat((uChg-.15)*1.05); vec3 k=q*(uVM>.5?vec3(1.,1.,.55):vec3(.62,.40,.62)); float v1=abs(fbm3(k*19.+3.)-.5),v2=abs(fbm3(k*47.+9.)-.5),al1=uVM>.5?vL.z:abs(q.y-1.25)*.9; float reach=smoothstep(0.,.10,g*(uVM>.5?.72:1.5)-al1+.06); float f1=fwidth(v1)*1.6,f2=fwidth(v2)*1.5,w1=clamp(f1,.0016,.09),w2=clamp(f2,.0016,.09),ve=(1.-smoothstep(w1*.25,w1,v1))*min(1.,.016/w1)+.6*(1.-smoothstep(w2*.25,w2,v2))*smoothstep(.14,.03,v1)*min(1.,.010/w2)+(uVM>.5?.10:.26)*exp(-v1*(uVM>.5?70.:26.)),ru=.30+1.1*pow(.5+.5*sin(al1*34.+uTime*15.),4.); vec3 mg=pow(max(cE,vec3(.015)),vec3(1.5)); em+=mg*g*g*reach*ve*ru*(uVM>.5?3.4:4.6); em+=mg*g*g*reach*.035*exp(-al1*5.); }
   al*=ao; em*=mix(.5,1.,ao);
@@ -352,8 +357,8 @@ void main(){
 #endif
  } else { // ---- 8: conjured matter
 #if MATID==8
-  vec3 q=vL; float N1=fbm3(q*pM.y*2.+vI.x*7.-vec3(0,uTime*pS.z,0)),N2=fbm3(q*pM.y*5.3+vI.x*3.+vec3(uTime*pS.z*.7,0,0)); S s=tri(pM.x,q*pM.y*.5+vI.x*3.,no,4.);
-  float mk=vEx.y; al=mix(cA,cB,sat((N1-.3)*2.2))*mix(1.,lum(lin(s.c))*3.2,pS.w); al*=1.+vEx.x*.5; n=normalize(vR*normalize(no+(s.n-no)*pS.w)); ro=clamp(pM.z+(N2-.5)*.25,.04,1.); me=pM.w;
+  vec3 q=vL; float N1=fbm3(q*pM.y*2.+vI.x*7.-vec3(0,uTime*pS.z,0)),N2=fbm3(q*pM.y*5.3+vI.x*3.+vec3(uTime*pS.z*.7,0,0)); vec3 qs=q*pM.y*.5+vI.x*3.+vec3(uSd*17.,uSd*9.3,uSd*23.); qs+=(vec3(vn(q*1.3+uSd*31.),vn(q*1.3+uSd*31.+7.),vn(q*1.3+uSd*31.+13.))-.5)*.22; S s=tri(pM.x,qs,no,4.);
+  float mk=vEx.y,bg=fbm3(q*.9+uSd*41.); al=mix(cA,cB,sat((N1-.3)*2.2))*mix(1.,lum(lin(s.c))*3.2,pS.w); al*=mix(1.,(.70+.55*fract(uSd*7.7))*(.62+.80*bg),pS.w*step(.3,pM.z)); al*=1.+vEx.x*.5; n=normalize(vR*normalize(no+(s.n-no)*pS.w)); ro=clamp(pM.z+(N2-.5)*.25,.04,1.); me=pM.w;
   float F=pow(1.-sat(dot(n,V)),2.5); float cr=1.-smoothstep(0.,.085,abs(N1-.5)*(1.+N2)); cr=max(cr*cr,smoothstep(.62,.9,N2)*.5);
   em=cE*(cr*pS.x+F*pS.y+pD.z*(.55+.6*N2)); if(pD.w>.5)em+=cE*pD.y*.6*step(.5,fract(q.y*9.+floor(fract(atan(q.x,q.z)*2.)*4.)*.25))*step(.72,vn(floor(q*14.)));
   em*=pD.y; if(vI.y>0.)em*=vI.y;
@@ -583,7 +588,7 @@ void main(){ float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g2
  else if(uKind==4){ float an=vU.y*6.2832,r=vU.x; float n=fbm3(vec3(cos(an-uTime*uQ.y/(r+.3))*r*7.,sin(an-uTime*uQ.y/(r+.3))*r*7.,uTime*.4)); float w=smoothstep(0.,.12,r)*smoothstep(1.,.35,r); c=mix(cE,vec3(1.,.9,.75)*max(max(cE.r,cE.g),cE.b),smoothstep(.45,.05,r))*w*pow(n,1.7)*6.*uI*uAl; a=w*n*.4*uAl; }
  else if(uKind==5){ float n=fbm3(vec3(vU.x*9.+uTime*uQ.y,vU.y*4.-uTime*2.,uTime*.3)); float w=smoothstep(.38,.7,n)*smoothstep(0.,.12,vU.y)*smoothstep(1.,.7,vU.y); a=w*uQ.x*uAl*(.3+.7*f); vec3 l=uSunC*.1+uAmb; for(int i=0;i<uN;i++){vec3 d=uLP[i].xyz-vW;float d2=dot(d,d);l+=uLC[i].rgb*.12/(d2+1.);} c=cA*l*a*1.6+cE*w*uI*uAl*f; }
  else if(uKind==10){ /* smoke that rises from one spot: threads that wind around each other and thin out */ float x=vU.x*2.-1.,t=vU.y,y=t*uQ.y-uQ.x; float n=fbm3(vec3(x*.9+uQ.z,y,uTime*.10+uQ.z)),m=fbm3(vec3(x*2.6+n*2.4,y*2.3,uTime*.16+uQ.z*3.)); float w1=smoothstep(.26+.3*t,0.,abs(x*.80+(n-.5)*1.9)),w2=smoothstep(.17+.2*t,0.,abs(x*.80-(m-.5)*1.7-.12)); a=(w1*(.30+.9*m)+w2*.55+.16*smoothstep(1.,.1,abs(x)+(n-.5)*.8))*smoothstep(1.,.72,abs(x))*smoothstep(0.,.04,t)*smoothstep(1.,.45,t)*uQ.w*uAl; vec3 l=uSunC*.12+uAmb*1.05; for(int i=0;i<uN;i++){vec3 d=uLP[i].xyz-vW;float d2=dot(d,d);l+=uLC[i].rgb*.20*sat(1.-sqrt(d2)/uLC[i].w)/(d2+.6);} c=cA*l*(.55+.9*m)*a+cE*a*smoothstep(.035,0.,t)*uI; soft=sat((z-vZ)*3.)*sat((vZ-.10)*3.); }
- else if(uKind==11){ /* the soul: a small cold fire that needs no wood */ vec2 q=vU*2.-1.; float t=uTime,y=q.y*.5+.5; float n=fbm3(vec3(q.x*2.2,q.y*1.8-t*1.9,uQ.z+t*.3)),m=fbm3(vec3(q*5.2+vec2(n*2.,-t*3.1),uQ.z+t*.5)); float wd=mix(.74,.10,pow(y,.7))*(.55+.9*n),fl=smoothstep(wd,wd*.2,abs(q.x+(n-.5)*1.5*y))*smoothstep(0.,.18,y)*smoothstep(1.,.42,y+(m-.5)*.6); vec2 e=(q-vec2(0.,-.36))*vec2(1.9,2.4); float core=exp(-dot(e,e)*2.4),halo=max(exp(-dot(q+vec2(0.,.3),q+vec2(0.,.3))*3.2)-.045,0.)*smoothstep(1.,.7,max(abs(q.x),abs(q.y))); c=(pow(max(cE,vec3(.02)),vec3(1.4))*fl*(.4+1.5*m)*2.4+mix(cE,vec3(1.),.5)*core*1.9*(.75+.4*m)+cE*halo*.5)*uI*uAl; a=0.; soft=sat((z-vZ)*12.+.6); }
+ else if(uKind==11){ /* the soul: a small cold fire that needs no wood */ vec2 q=vU*2.-1.; float t=uTime,y=q.y*.5+.5; float n=fbm3(vec3(q.x*2.2,q.y*1.8-t*1.9,uQ.z+t*.3)),m=fbm3(vec3(q*5.2+vec2(n*2.,-t*3.1),uQ.z+t*.5)); float wd=mix(.74,.10,pow(y,.7))*(.55+.9*n),fl=smoothstep(wd,wd*.2,abs(q.x+(n-.5)*1.5*y))*smoothstep(0.,.18,y)*smoothstep(1.,.42,y+(m-.5)*.6); vec2 e=(q-vec2(0.,-.36))*vec2(1.9,2.4); float rr1=length(e),an1=atan(e.y,e.x),sw=pow(.5+.5*cos(an1*2.-log(rr1+.05)*4.6+t*1.7),2.5)*exp(-rr1*1.5)*smoothstep(.10,.45,rr1)*(.4+1.2*m),ry=pow(abs(cos(an1*3.+t*.35)),26.)*exp(-rr1*1.9),sp=step(.90,vn(vec3(floor((mat2(cos(t*.5),-sin(t*.5),sin(t*.5),cos(t*.5))*e)*9.),uQ.z)))*exp(-rr1*1.3)*smoothstep(.2,.6,rr1); float core=exp(-dot(e,e)*2.4),halo=max(exp(-dot(q+vec2(0.,.3),q+vec2(0.,.3))*3.2)-.045,0.)*smoothstep(1.,.7,max(abs(q.x),abs(q.y))); c=(pow(max(cE,vec3(.02)),vec3(1.4))*fl*(.4+1.5*m)*2.4+mix(cE,vec3(1.),.5)*core*1.9*(.75+.4*m)+cE*halo*.5+(pow(max(cE,vec3(.02)),vec3(1.3))*sw*1.7+mix(cE,vec3(1.),.4)*(ry*.7+sp*.9))*smoothstep(.98,.55,length(q)))*uI*uAl; a=0.; soft=sat((z-vZ)*12.+.6); }
  else if(uKind==14){ /* cracks laid onto whatever the ground is made of: the point behind this pixel is looked up, not the plane itself. uQ: seed, radius, heat, how far they have run; cA: the middle */
   { float w0=texelFetch(g0,ivec2(gl_FragCoord.xy/uTr*vec2(textureSize(g0,0))),0).a; if(w0>.4&&w0<.8)discard; /* a boot is not ground */ }
   vec3 wp=uCam+(vW-uCam)*(z/max(vZ,.001)); vec2 q=(wp.xz-cA.xz)/uQ.y; float r=length(q); if(r>1.25||abs(wp.y-cA.y)>.75)discard; /* only what lies flat splits: no robe, no wall */ vec3 fl0=normalize(cross(dFdx(wp),dFdy(wp))); if(abs(fl0.y)<.62)discard; float sd=uQ.x; q+=(vec2(vn(vec3(q*7.,sd)),vn(vec3(q*7.+9.,sd+3.)))-.5)*.07; r=length(q);

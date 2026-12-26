@@ -27,7 +27,7 @@ export function place(G,c,p,k,j){const seed=Math.random()*1e9|0,r=rng(seed),W=G.
       else{if(w==='meBack'&&F!=='wall')hd.negate();const pl=!!(ctr||pat);add({o:pl?q.clone().add(v3(0,1,0)):wand.clone(),d:hd,at:q,src:pl||n>1?q.clone():undefined,placed:pl||n>1?1:0,dl});}});}
   else if(w==='foeBackShot'){const o=fp.clone().addScaledVector(toF,5).add(v3(0,2,0));add({o,at:sh?fp:gr(fp.clone().addScaledVector(toF,2.6)),d:fp.clone().add(v3(0,1,0)).sub(o).normalize(),src:sh?o:undefined,placed:1});}
   else if(w==='back')add({d:aim.clone().negate(),at:gr(me.clone().addScaledVector(H,-6))});
-  else add({});
+  else{/* what comes down on a place, or grows there, does not come down on the one who calls it: too close is moved out along the way one looks. Whoever wants it on themselves says so */const far={meteor:7.5,rain:7,singularity:7,vortex:5,eruption:5.5,cloud:4.5,cage:3,quake:0,wall:0}[F]||0;if(far){const m=far*(.75+.5*(g.size||.4)),x=at0.x-me.x,z=at0.z-me.z,l=x*H.x+z*H.z;if(Math.hypot(x,z)<m&&aim.y>-.94){const q=me.clone().addScaledVector(H,Math.max(l,m));/* the one who stands there after all is meant */if(f&&Math.abs((fp.x-me.x)*H.z-(fp.z-me.z)*H.x)<1.6&&(fp.x-me.x)*H.x+(fp.z-me.z)*H.z>0&&fp.distanceTo(me)<m+9)q.copy(fp);q.y=me.y+1.2;at0.copy(gr(q));}}add({});}
   // the second of two simultaneous spells leaves from the other hand
   if(j&&sh&&!ctr&&S.length===1){S[0].o.addScaledVector(R,-.5*j);S[0].dl=.05*j;}
   const rep=clamp(c.rep||1,1,6);if(rep>1){const b=[...S];for(let i=1;i<rep&&S.length<16;i++)for(const s of b)S.push({...s,seed:(s.seed+i*104729)|0,dl:s.dl+i*.55,k:s.k});for(const s of S)s.k*=rep**-.3;}
