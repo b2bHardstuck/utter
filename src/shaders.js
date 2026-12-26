@@ -609,12 +609,12 @@ out vec4 o; uniform sampler2D tF0,tF1,tF2; uniform vec2 uTr;
 #else
 #define SN 5
 #endif
-float puff(vec3 p,vec4 wg,out float n){ vec3 w=vec3(vn(p*1.1),vn(p*1.1+7.3),vn(p*1.1+3.1))-.5; vec3 k=p+w*.55; vec4 g=vec4(vn(k*.8),vn(k*1.9+4.1),vn(k*4.3+w+1.7),wg.w>.05?vn(k*9.7+w*2.):.5)-.5; n=sat(dot(g,wg)*1.15/sqrt(dot(wg,wg))+.5); return n; }
+vec3 bend(vec3 p){ return vec3(vn(p*1.1),vn(p*1.1+7.3),vn(p*1.1+3.1))-.5; } float puff(vec3 p,vec3 w,vec4 wg,float ig){ vec3 k=p+w*.55; vec4 g=vec4(wg.x>.05?vn(k*.8):.5,wg.y>.05?vn(k*1.9+4.1):.5,wg.z>.05?vn(k*4.3+w+1.7):.5,wg.w>.05?vn(k*9.7+w*2.):.5)-.5; return sat(dot(g,wg)*ig+.5); }
 void main(){ vec2 uv=gl_FragCoord.xy/uTr; vec4 A=textureLod(tF0,uv,0.); if(A.a<.008)discard; vec4 B=textureLod(tF1,uv,0.),C=textureLod(tF2,uv,0.); float iw=1./A.a,z=B.a*iw,sz=clamp(C.r*iw,.05,3.2),D=A.a; vec3 al=A.rgb*iw,gl=B.rgb*iw; if(z<.001||bad(al))discard;
- vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); float ls=log2(sz); vec4 wg=exp(-pow(vec4(ls-.9,ls+.25,ls+1.4,ls+2.6),vec4(2.))*.36)*vec4(1.,.85,.62,.45)+vec4(0,.05,.06,.04); wg/=wg.x+wg.y+wg.z+wg.w;
+ vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); float ls=log2(sz); vec4 wg=exp(-pow(vec4(ls-.9,ls+.25,ls+1.4,ls+2.6),vec4(2.))*.36)*vec4(1.,.85,.62,.45)+vec4(0,.05,.06,.04); wg/=wg.x+wg.y+wg.z+wg.w; float ig=1.15/sqrt(dot(wg,wg));
  float jt=bn(gl_FragCoord.xy,6).x,T=1.,L=sz*1.5,De=1.7*(1.-exp(-D*.95)); vec3 S=vec3(0),up=vec3(0,uTime*.34,0),ld=normalize(uSunD+vec3(0,.5,0))*sz*.33; float n,m;
- for(int i=0;i<SN;i++){ float s=(float(i)+jt)/float(SN),e=2.*s-1.,ba=De*(1.-e*e*.7); vec3 p=P+d*(s-.5)*L-up; puff(p,wg,n); float de=ba*1.2-(1.-n)*.72+.04; if(de<=0.)continue; float dn=smoothstep(0.,1.1,de)*1.9/float(SN)*min(1.,.35+D*1.5);
-  puff(p+ld,wg,m); float lt=sat(.50+(n-m)*1.5+.22*(1.-ba)); float a=1.-exp(-dn*1.6); S+=T*a*(al*(.20+1.7*lt)+gl*(.3+lt)); T*=1.-a; if(T<.03)break; }
+ for(int i=0;i<SN;i++){ float s=(float(i)+jt)/float(SN),e=2.*s-1.,ba=De*(1.-e*e*.7); vec3 p=P+d*(s-.5)*L-up; vec3 w=bend(p); n=puff(p,w,wg,ig); float de=ba*1.2-(1.-n)*.72+.04; if(de<=0.)continue; float dn=smoothstep(0.,1.1,de)*1.9/float(SN)*min(1.,.35+D*1.5);
+  m=puff(p+ld,w,wg,ig); float lt=sat(.50+(n-m)*1.5+.22*(1.-ba)); float a=1.-exp(-dn*1.6); S+=T*a*(al*(.20+1.7*lt)+gl*(.3+lt)); T*=1.-a; if(T<.03)break; }
  float ho=holeOcc(P); o=vec4(S*ho,(1.-T)*ho); }
 `;
 export const FIREV = /* glsl */`

@@ -1,22 +1,12 @@
-import puppeteer from '/home/claude/game/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
-const S=ms=>new Promise(r=>setTimeout(r,ms));const q=process.argv[2]||'auto',port=process.argv[3]||5173,kind=process.argv[4]||'henge',sky=process.argv[5]||'rain';
-const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog'],protocolTimeout:900000});
-const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',String(e.stack).slice(0,400)));p.on('console',m=>{const t=m.text();if(/ERROR|error C|Shader|INVALID/.test(t))console.log(t.slice(0,900));});
-await p.setViewport({width:852,height:393,deviceScaleFactor:2.5,isMobile:true,hasTouch:true});
-await p.evaluateOnNewDocument(q=>{localStorage.setItem('utter.q0',q);},q);
-await p.goto(`http://127.0.0.1:${port}/?test&phone&arena=11&kind=${kind}&size=medium&relay=&q=${q}`);await p.waitForFunction('window.__utter&&document.getElementById("home").classList.contains("on")',{timeout:300000});
-await p.evaluate(()=>{const G=__utter;G.hold=1;G.mic=async()=>{};G.voice.state='none';G.solo();});
-await p.evaluate(async()=>{const G=__utter;for(let i=0;i<200&&!G.playing;i++)await new Promise(r=>setTimeout(r,100));});
-const out=await p.evaluate(async(q,sky,I)=>{const G=__utter,R=G.R,gl=R.gl;G.env.set('dusk',sky);G.setQ(q);G.size();if(G.pace&&I>=0){G.pace.i=I;G.pace.put();}G.wait=0;G.show(null);G.noLock=1;G.bot.update=()=>{};
- const px=new Uint8Array(4),fin=()=>{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);};
- const r=R.r,T={},add=(k,t)=>{T[k]=(T[k]||0)+t;};let on=0;const nm=m=>Object.entries(R.P).find(([k,v])=>v===m)?.[0]||'?';
- const d0=R.draw.bind(R);R.draw=(m,t)=>{if(!on)return d0(m,t);r.setRenderTarget(null);fin();const a=performance.now();d0(m,t);r.setRenderTarget(null);fin();add(nm(m),performance.now()-a);};
- const r0=r.render.bind(r);r.render=(s,c)=>{if(!on||s===R.fsS)return r0(s,c);const k=s===R.scene?'gbuffer':s===R.fx?'fx':s===R.sh?'shadow':s===R.shS?'shadowStatic':s===R.dist?'dist':'x';const t0=r.getRenderTarget();r.setRenderTarget(null);fin();r.setRenderTarget(t0);const a=performance.now(),tr=r.info.render.triangles,dc=r.info.render.calls;r0(s,c);add(k+'_js',performance.now()-a);r.setRenderTarget(null);fin();r.setRenderTarget(t0);add(k,performance.now()-a);add(k+'_tri',r.info.render.triangles-tr);add(k+'_calls',r.info.render.calls-dc);};
- for(let i=0;i<24;i++)G.tick(1/60);on=1;const N=8;for(let i=0;i<N;i++)G.tick(1/60);on=0;for(const k in T)T[k]=+(T[k]/N).toFixed(1);
- // a full frame without interruption
- const a=performance.now();for(let i=0;i<4;i++){G.tick(1/60);fin();}const full=(performance.now()-a)/4;
- window.shots=[];const snap=()=>{const v=document.querySelector('#view'),c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.getContext('2d').drawImage(v,0,0);shots.push(c.toDataURL('image/jpeg',.92));};for(let i=0;i<14;i++)G.tick(1/60);snap();for(let i=0;i<10;i++){G.me.yaw+=.022;G.me.look();G.tick(1/60);}snap();
- // the script alone
- const rr=R.render;R.render=()=>{R.frame++;};const L=[];for(let i=0;i<240;i++){const t=performance.now();G.tick(1/60);L.push(performance.now()-t);}R.render=rr;L.sort((a,b)=>a-b);
- return{q,W:R.W,H:R.H,ow:R.ow,oh:R.oh,full:+full.toFixed(0),js:[L[120],L[228]].map(x=>+x.toFixed(2)),T:Object.fromEntries(Object.entries(T).sort((a,b)=>b[1]-a[1]))};},q,sky,+(process.argv[6]??-1));
-console.log(JSON.stringify(out));const sh=await p.evaluate(()=>window.shots);const fs=await import('fs');sh.forEach((d,i)=>fs.writeFileSync(`/tmp/pf_${q}_${i}.jpg`,Buffer.from(d.split(',')[1],'base64')));await b.close();
+import fs from 'fs';import puppeteer from '/home/claude/game/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+let s=fs.readFileSync('/tmp/mv.mjs','utf8');s=s.slice(s.indexOf('const b=await'),s.indexOf('let n=0'));const tp=0;const MOB=process.argv[2]==='m',W=(process.argv[3]||'|tornado|poison cloud|wall of fire|nuclear bomb').split('|');
+await eval(`(async()=>{${s}
+if(MOB)await p.evaluate(()=>{__utter.R.setMob(true);});
+const cdp=await p.createCDPSession();await cdp.send('Profiler.enable');await cdp.send('Profiler.setSamplingInterval',{interval:500});
+for(const w of W){const r=await p.evaluate(w=>{const G=__utter,R=G.R,gl=R.gl,px=new Float32Array(4);stub(()=>{for(const q of [...G.spells])q.kill();G.spells.length=0;G.walls.clear();G.flood.clear();G.gale.clear();for(let i=0;i<200;i++){G.me.hp=G.foe.hp=100;G.tick(1/60);}});G.me.mana=100;G.me.heat=0;if(w)G.speak(w);const fin=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+stub(()=>{for(let i=0;i<300;i++){G.me.hp=G.foe.hp=100;G.me.mana=100;if(!w||G.spells.length)break;G.tick(1/60);}for(let i=0;i<75;i++){G.me.hp=G.foe.hp=100;G.tick(1/60);}});
+/* picture cost, piece by piece */const A={};const od=R.draw.bind(R),or=R.r.render.bind(R.r);const nm=new Map(Object.entries(R.P).map(([k,v])=>[v,k]));nm.set(G.gale.sim,'airsim');const sc=new Map([[R.scene,'gbuf'],[R.fx,'fx'],[R.fireS,'fireAcc'],[R.smokeS,'smokeAcc'],[R.dist,'dist'],[G.gale.sc,'air'],[R.sh,'sh'],[R.shS,'shS']]);let dep=0;const rs=()=>{gl.readPixels(0,0,1,1,gl.RGBA,gl.HALF_FLOAT,new Uint16Array(4));gl.getError();};
+R.r.render=(a,c)=>{const n=sc.get(a);if(!n)return or(a,c);rs();const t=performance.now();or(a,c);rs();A[n]=(A[n]||0)+performance.now()-t;};R.draw=(m,t0)=>{const n=nm.get(m)||'other';rs();const t=performance.now();od(m,t0);rs();A[n]=(A[n]||0)+performance.now()-t;};
+rs();const cn={};for(let i=0;i<12;i++)G.tick(1/60);R.r.render=or;R.draw=od;const pic=Object.entries(A).map(([k,v])=>[k,v/12]).filter(x=>x[1]>1.5).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+' '+x[1].toFixed(0)).join(', ');return (w||'idle')+' :: '+pic+' :: calls '+R.r.info.render.calls;},w);console.log(r);
+await cdp.send('Profiler.start');const ms=await p.evaluate(()=>{const G=__utter,R=G.R,sd=R.draw;R.draw=()=>{};let t=performance.now();stub(()=>{for(let i=0;i<90;i++){G.me.hp=G.foe.hp=100;G.tick(1/60);}});t=performance.now()-t;R.draw=sd;return t/90;});const {profile}=await cdp.send('Profiler.stop');const self={};const dt=profile.timeDeltas,id=new Map(profile.nodes.map(n=>[n.id,n]));profile.samples.forEach((x,i)=>{const c=id.get(x).callFrame,k=c.functionName+'@'+c.url.split('/').pop().split('?')[0]+':'+c.lineNumber;self[k]=(self[k]||0)+dt[i]/1000/90;});console.log('   logic '+ms.toFixed(2)+' ms: '+Object.entries(self).sort((a,b)=>b[1]-a[1]).slice(0,11).map(x=>x[0]+' '+x[1].toFixed(2)).join(' | '));}
+await b.close();})()`);
