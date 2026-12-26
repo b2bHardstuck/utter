@@ -38,10 +38,23 @@ const ids=L=>{if(!Array.isArray(L))return[];const S=new Set(L.slice(0,300).flatM
 // their names; a whole chapter of them goes by its title
 const names=L=>GROUPS.flatMap(([t,O])=>{const K=Object.keys(O),H=K.filter(k=>L.includes(k));return H.length===K.length?['all of “'+t+'”']:H.map(k=>NAME(k).toLowerCase());});
 export class Taboo{
-  constructor(G){this.G=G;this.mine=clean(G.cfg.ban);this.kinds=ids(G.cfg.bank);this.theirs=[];this.theirK=[];this.from=null;}
+  constructor(G){this.G=G;this.mine=clean(G.cfg.ban);this.kinds=ids(G.cfg.bank);this.P=new Map();this.rev=1+(Math.random()*1e6|0);this.tk=0;}
   // what the other one forbids counts for as long as that connection does
-  their(){return this.G.net&&this.from===this.G.net?this.theirs:[];}
-  their_(){return this.G.net&&this.fromK===this.G.net?this.theirK:[];}
+  // one entry for everybody on the other end: their words, their groups, and which state of my list they have confirmed
+  who(k){let e=this.P.get(k);if(!e){e={net:this.G.net||this.G.pend,w:[],k:[],rev:0,ack:0,t:0};this.P.set(k,e);}return e;}
+  ends(){const n=this.G.net;if(!n)return[];const L=n.ends?n.ends():[n];for(const k of this.P.keys())if(!L.includes(k))this.P.delete(k);return L;}
+  their(){return[...new Set(this.ends().flatMap(k=>this.P.get(k)?.w||[]))];}
+  their_(){const S=new Set(this.ends().flatMap(k=>this.P.get(k)?.k||[]));return IDS.filter(k=>S.has(k));}
+  bits(L){let s='';for(let i=0;i<IDS.length;i+=4){let v=0;for(let j=0;j<4;j++)if(L.includes(IDS[i+j]))v|=1<<j;s+=v.toString(16);}return s;}
+  unbits(s){return typeof s==='string'&&s.length===Math.ceil(IDS.length/4)&&/^[0-9a-f]*$/.test(s)?IDS.filter((k,i)=>parseInt(s[i>>2],16)>>(i&3)&1):null;}
+  // Said again and again until it is confirmed: a message can get lost, and a phone that is still laying the arena hears nothing for seconds
+  tick(dt){if(!this.G.net||(this.tk-=dt)>0)return;this.tk=.7;for(const k of this.ends()){const e=this.who(k);e.t+=.7;if(e.ack!==this.rev||!e.rev)this.tellTo(k,e);}}
+  tellTo(k,e){k.send('rl',[this.rev,e.rev,IDS.length,this.bits(this.kinds),this.mine]);}
+  hear(m,k){if(!Array.isArray(m)||!Number.isFinite(m[0]))return;const e=this.who(k);if(Number.isFinite(m[1]))e.ack=m[1];if(m.length<5)return;const nw=e.rev!==m[0];if(nw){const o=this.sum(),K=m[2]===IDS.length?this.unbits(m[3]):null;if(!K&&!this.oldT){this.oldT=1;this.G.toast('Different versions of the game','Both of you: reload the page',5000);}e.rev=m[0];e.w=clean(m[4]);e.k=K||[];this.after_(o);}k.send('rl',[this.rev,e.rev]);}
+  // the duel begins when both sides know both lists
+  ready(){return this.ends().every(k=>{const e=this.who(k);return e.ack===this.rev&&e.rev;});}
+  sum(){return this.their().join()+'|'+this.their_().join();}
+  after_(o){this.draw();if(this.sum()!==o){this.G.bot?.kit();if(this.G.playing&&this.G.wait!==1)this.say();}}
   groups(){const t=this.their_();return IDS.filter(k=>this.kinds.includes(k)||t.includes(k));}
   any(){return this.all().length+this.groups().length;}
   // the group that forbids this spell, or nothing
@@ -52,8 +65,7 @@ export class Taboo{
   // what a rival made by the game may still say
   ok(t){if(this.hit(t))return false;if(!this.groups().length)return true;const F=this.fm||(this.fm=new Map());if(!F.has(t))F.set(t,weave(t,this.G.brain));return!this.kind(F.get(t));}
   flip(k){this.put(this.kinds.includes(k)?this.kinds.filter(x=>x!==k):[...this.kinds,k]);}
-  put(L){this.kinds=ids(L);const G=this.G;G.cfg.bank=this.kinds;G.store.set('cfg',G.cfg);G.net?.send('bank',this.kinds);G.bot?.kit();this.draw();}
-  netK(m,n){const o=this.their_().join();this.theirK=ids(m);this.fromK=n;this.draw();if(this.theirK.join()!==o&&this.G.playing&&this.G.wait!==1)this.say();}
+  put(L){this.kinds=ids(L);const G=this.G;G.cfg.bank=this.kinds;G.store.set('cfg',G.cfg);this.rev++;this.tk=0;G.bot?.kit();this.draw();}
   all(){return[...new Set([...this.mine,...this.their()])];}
   hit(...t){const L=this.all();if(!L.length)return null;for(const x of t){const b=x&&banned(x,L);if(b)return b;}return null;}
   // true when it was refused; says why
@@ -61,11 +73,10 @@ export class Taboo{
   parts(t,said){let s=String(t||'');if(said)s=s.replace(/^\s*(?:please |i want to |let's )?(?:ban|forbid|no more|add|the words?|words?)\b(?: the)?(?: words?)?/i,'');const E=w=>this.G.brain?.isEl(w);return s.split(/[,;.!?\n]+|\band\b|\bor\b/i).map(norm).filter(Boolean).flatMap(x=>{const W=x.split(' ');return W.length>1&&W.every(E)?W:[x];});}
   add(t,said){const o=this.mine.length,P=clean(this.parts(t,said));this.mine=clean([...this.mine,...P]);const n=this.mine.length-o;if(n)this.changed();else this.tell(!P.length?(said?'Nothing was heard. Try again.':'Write a word first.'):this.mine.length>=MAX?'The list is full.':'That word is already forbidden.');return n;}
   remove(b){this.mine=this.mine.filter(x=>x!==b);this.changed();}
-  changed(){const G=this.G;G.cfg.ban=this.mine;G.store.set('cfg',G.cfg);G.net?.send('ban',this.mine);G.bot?.kit();this.tell('');this.draw();}
+  changed(){const G=this.G;G.cfg.ban=this.mine;G.store.set('cfg',G.cfg);this.rev++;this.tk=0;G.bot?.kit();this.tell('');this.draw();}
   // from the other side
-  net(m,n){const o=this.their().join();this.theirs=clean(m);this.from=n;this.draw();if(this.theirs.join()!==o&&this.G.playing&&this.G.wait!==1)this.say();}
   say(){const L=[...names(this.groups()),...this.all().map(x=>'“'+x+'”')];this.G.note(L.length?'Forbidden: '+L.slice(0,8).join(', ')+(L.length>8?' and '+(L.length-8)+' more':''):'Nothing is forbidden any more');}
-  begin(n){if(n){n.send('ban',this.mine);n.send('bank',this.kinds);}if(this.any())this.say();}
+  begin(){this.tk=0;if(this.any())this.say();}
   tell(t){const e=$('bnT');if(e){e.textContent=t;e.hidden=!t;}}
   draw(){const e=$('bnL');if(!e)return;const had=e.querySelector('.sel');e.textContent='';for(const b of this.mine){const c=document.createElement('button');c.className='chip';c.textContent=b+'  ×';c.setAttribute('aria-label','Allow '+b+' again');c.onclick=()=>this.remove(b);e.append(c);}e.hidden=!this.mine.length;if(had)$('bnS').classList.add('sel');for(const b of $('bnP').querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',this.kinds.includes(b.dataset.k));GROUPS.forEach(([t,O],i)=>{const n=Object.keys(O).filter(k=>this.kinds.includes(k)).length,N=Object.keys(O).length;$('bnN'+i).textContent=n?n+' of '+N:'';$('bnE'+i).textContent=n===N?'Allow all':'Forbid all';});$('bnC').hidden=!this.kinds.length;$('bnG').textContent=this.kinds.length?this.kinds.length+' forbidden':'Choose';const t=[...names(this.their_()),...this.their().map(x=>'“'+x+'”')],f=$('bnF');f.hidden=!t.length;f.textContent=t.length?(this.G.fN||'Your rival')+' forbids: '+t.join(', '):'';}
   wire(){const P=$('bnP');const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e;};GROUPS.forEach(([h,O],i)=>{const K=Object.keys(O),t=mk('button','bnh'),n=mk('i'),d=mk('div');t.append(mk('span','',h),n);n.id='bnN'+i;d.id='bnD'+i;d.hidden=true;d.setAttribute('role','group');d.setAttribute('aria-label',h);t.setAttribute('aria-expanded','false');t.setAttribute('aria-controls',d.id);t.onclick=()=>{d.hidden=!d.hidden;t.setAttribute('aria-expanded',String(!d.hidden));};const a=mk('button','chip bna');a.id='bnE'+i;a.onclick=()=>this.put(K.every(k=>this.kinds.includes(k))?this.kinds.filter(k=>!K.includes(k)):[...this.kinds,...K]);d.append(a);for(const k of K){const b=mk('button','chip',O[k][0]);b.dataset.k=k;b.onclick=()=>this.flip(k);d.append(b);}P.append(t,d);});const c=mk('button','chip','Allow everything again');c.id='bnC';c.onclick=()=>{this.put([]);if(c.classList.contains('sel')){c.classList.remove('sel');$('bnG').classList.add('sel');}};P.append(c);$('bnG').onclick=()=>{P.hidden=!P.hidden;$('bnG').setAttribute('aria-expanded',String(!P.hidden));};const w=$('bnW'),go=()=>{if(this.add(w.value))w.value='';};$('bnA').onclick=go;w.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go();}};w.onkeyup=e=>e.stopPropagation();$('bnS').onclick=()=>this.on?this.end():this.listen();this.draw();}
