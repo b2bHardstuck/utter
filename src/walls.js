@@ -24,6 +24,8 @@ export class Walls{
     if(K==='ice'||K==='crystal'||K==='gold'){G.audio.play('s_shatter',s,{v:.55,r:rr(.9,1.2)});for(let i=0;i<(G.R.mob?8:20);i++)fx.p(5,A.copy(s).add(B.set(rr(-1,1)*b.h.x,rr(-1,1)*b.h.y,rr(-1,1)*b.h.z)),C.set(rr(-2.5,2.5),rr(0,4),rr(-2.5,2.5)).add(B.set(v.x*.4,v.y*.3,v.z*.4)),rr(.7,1.5),rr(.015,.055),.014,{c:K==='ice'?[.7,.83,.93]:b.M.c.map(x=>min(.9,x*.7+.1)),a:1,drag:.25,grav:11,turb:.05});}
     else if(K==='nature')G.deb.splinter(s,r);else{G.deb.chips(s,r,b.mass>.5?7:4,{k:.75});G.audio.play('s_stone1',s,{v:.5,r:rr(.8,1.2)});fx.p(2,s,v3(rr(-.5,.5),.4,rr(-.5,.5)),1.4,r*.4,r*1.7,{c:G.deb.tint(),a:.30*G.deb.dry(),drag:1.8,turb:.5});}
     fx.emit(b.M,s,6,{s:.4,sp:2.5,life:.6});if(b.g)b.g.dirty=1;this.drop(b);}
+  // a stone let loose on its own, already rolling
+  roll(M,p,h,v,D){const m=this.G.fx.matter('cube',M,1,{dis:0,glow:1.2,geo:block('stone',R()*9|0)}),q=new Qn().setFromEuler(new THREE.Euler(R()*6,R()*6,R()*6));m.scale.set(h.x*2,h.y*2/.9,h.z*2/.8);m.position.copy(p);m.quaternion.copy(q);const r=max(.2,h.y),l=min(16,hypot(v.x,v.z)/r);C.crossVectors(UP,A.copy(v).setY(0).normalize()).multiplyScalar(l);return this.block(null,{m,M,g:null,h,p,q,hp:60,D,loose:1,kd:'stone',v,w:{x:C.x,y:rr(-1,1),z:C.z}});}
   // the nearest point of the box to a point
   near(b,p,out){qa.copy(b.q).invert();A.copy(p).sub(b.p).applyQuaternion(qa);for(const k of AX)A[k]=cl(A[k],-b.h[k],b.h[k]);return out.copy(A).applyQuaternion(b.q).add(b.p);}
   // a blow at p. What it cannot move it wears down, what it can move flies, and the rest shakes

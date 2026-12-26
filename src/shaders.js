@@ -362,6 +362,14 @@ void main(){
   float F=pow(1.-sat(dot(n,V)),2.5); float cr=1.-smoothstep(0.,.085,abs(N1-.5)*(1.+N2)); cr=max(cr*cr,smoothstep(.62,.9,N2)*.5);
   em=cE*(cr*pS.x+F*pS.y+pD.z*(.55+.6*N2)); if(pD.w>.5)em+=cE*pD.y*.6*step(.5,fract(q.y*9.+floor(fract(atan(q.x,q.z)*2.)*4.)*.25))*step(.72,vn(floor(q*14.)));
   em*=pD.y; if(vI.y>0.)em*=vI.y;
+#ifdef FLOOD /* water that lies and runs: how white it is and how deep come from the flow itself (flood.js) */
+  { float fo=vEx.x,dp=vEx.y; if(dp<.014)discard; vec2 w=vW.xz; float T=uTime; float a=fbm3(vec3(w*.55,T*.45+vW.y*.5)),b2=fbm3(vec3(w*1.6+(a-.5)*2.2,T*.9+vW.y*.8)),b3=fbm3(vec3(w*4.9+(a-.5)*3.,T*1.7+vW.y*1.6)),fin=vn(vec3(w*19.,T*4.+vW.y*9.));
+   vec3 wn=vec3(vn(vW*2.3+vec3(T*.7,-T*1.1,0))-.5,0.,vn(vW*2.3+3.-vec3(0,T*1.1,T*.6))-.5)*.55+vec3(vn(vW*7.+vec3(T*1.9,0,0))-.5,vn(vW*7.+5.)-.5,vn(vW*7.+9.-vec3(0,0,T*2.1))-.5)*.42+vec3(vn(vW*22.+T)-.5,vn(vW*22.+5.)-.5,vn(vW*22.+9.-T)-.5)*.22; n=normalize(n+wn*(.35+.75*fo));
+   float lace=(1.-smoothstep(.0,.10,abs(b2-.5)))*smoothstep(.30,.62,b3+.12)+.7*(1.-smoothstep(.0,.07,abs(b3-.5)))*smoothstep(.45,.62,b2);
+   float foam=sat(lace*(.04+1.1*fo)+smoothstep(.62,.80,b2*.45+b3*.33+fin*.10+fo*.42)+smoothstep(.11,.03,dp)*smoothstep(.44,.62,b3)*.45); foam*=.72+.5*fin; float dk=smoothstep(.0,1.3,dp);
+   al=mix(cA,cB,a)*(.30+.55*b2)*mix(1.,.55,dk); vec3 fc=mix(vec3(.74,.78,.80),cA*2.5+.22,.25); al=mix(al,fc,foam*.84); ro=mix(.06,.8,foam); me=0.;
+   float hot=smoothstep(.46,.74,a*.6+b2*.5),bk=pow(sat(dot(-V,uSunD)*.5+.5),2.5),up=1.-sat(abs(n.y)); vec3 wt=(cB*.8+vec3(.002,.013,.016))*uSunC*(.10+1.2*bk); em=wt*(.02+.55*up*dk+.30*smoothstep(1.4,.3,dp)*up)*(1.-.8*foam)*(.35+.9*b2)+foam*fc*uSunC*.05*bk; em+=cE*pD.y*(pS.x*hot*(.16+.9*b3*b3*2.)*(1.-.35*foam)+pS.y*.08*F); }
+#endif
 #ifdef WAVE
   { float v=vEx.y,U=vEx.x; float T1=uTime*1.5; float a=fbm3(vec3(U*.42,v*5.-T1,3.)),w1=a-.5; float b2=fbm3(vec3(U*1.5+w1*2.4,v*12.-T1*1.9+w1*2.,7.)),b3=fbm3(vec3(U*5.2+w1*3.,v*34.-T1*3.4,11.)),fin=vn(vec3(U*21.,v*120.-T1*9.,1.));
    float e=.02; vec3 wn=vec3(vn(vW*2.3-vec3(0,uTime*3.4,0))-.5,0.,vn(vW*2.3+3.-vec3(0,uTime*3.4,0))-.5)*.8+vec3(vn(vW*7.-vec3(0,uTime*7.,0))-.5,vn(vW*7.+5.-vec3(0,uTime*7.,0))-.5,vn(vW*7.+9.-vec3(0,uTime*7.,0))-.5)*.75+vec3(vn(vW*22.)-.5,vn(vW*22.+5.)-.5,vn(vW*22.+9.)-.5)*.35; n=normalize(n+wn*.62);
