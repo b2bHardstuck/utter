@@ -12,7 +12,7 @@ vec4 cel(sampler2D t,vec3 q){ if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec
 const SIM=SMP+/* glsl */`
 layout(location=0) out vec4 oV; layout(location=1) out vec4 oD; in vec2 vUv; uniform sampler2D tV,tD; uniform vec3 uO,uO0,uSz; uniform vec4 uMv[6]; uniform vec2 uCl[6]; uniform vec4 uK; uniform vec4 uDc; uniform float uDt;
 bool stone(vec3 p){ ivec3 c=ivec3(floor((p-OG)/VS)); if(any(lessThan(c,ivec3(0)))||any(greaterThanEqual(c,ivec3(GR))))return false; return vox(c)>0; }
-void main(){ vec2 px=floor(gl_FragCoord.xy),s=floor(px/48.); vec3 c=vec3(mod(px.x,48.),s.y*8.+s.x,mod(px.y,48.))+.5,q=c/48.,p=uO+q*uSz,cs=uSz/48.; if(stone(p)){oV=vec4(0);oD=vec4(0);return;}
+void main(){ vec2 px=floor(gl_FragCoord.xy),s=floor(px/48.); vec3 c=vec3(mod(px.x,48.),s.y*8.+s.x,mod(px.y,48.))+.5,q=c/48.,p=uO+q*uSz,cs=uSz/48.; if(stone(p)){/* what touches stone is carried a little way into it, unseen; without that every cloud would end in steps */ vec3 a=(p-uO0)/uSz,e=vec3(1.05/48.,0,0); vec4 m=cel(tD,a+e.yxy); m=max(m,.55*max(max(cel(tD,a+e.xyy),cel(tD,a-e.xyy)),max(cel(tD,a+e.yyx),cel(tD,a-e.yyx)))); oV=vec4(0); oD=bad(m)?vec4(0):m*.97; return;}
  vec3 v0=cel(tV,(p-uO0)/uSz).xyz,b=p-v0*uDt; vec3 v=cel(tV,(b-uO0)/uSz).xyz; vec4 d=cel(tD,(b-uO0)/uSz); if(bad(v))v=vec3(0); if(bad(d))d=vec4(0);
  v*=exp(-uDt*.55); float mist=0.,fire=0.,wt=0.;
  for(int i=0;i<2;i++){ vec4 A=uMv[i*3],B=uMv[i*3+1],C=uMv[i*3+2]; if(C.x<=0.)continue; vec3 r3=p-A.xyz,t=vec3(0); float w=0.;
@@ -51,7 +51,7 @@ void main(){ vec3 d=normalize(vW-uCam),iv=1./(d+vec3(equal(d,vec3(0)))*1e-5),a=(
  float dt=(t1-t0)/float(GN),t=t0+dt*bn(gl_FragCoord.xy,5).x,T=1.,mz=0.; vec3 S=vec3(0),is=1./uSz; float mu=dot(d,uSunD),ph=.55+.9*pow(sat(mu*.5+.5),5.);
  vec3 mid=uCam+d*(t0+t1)*.5,ll=vec3(0); for(int i=0;i<min(uN,LS_N);i++){ vec3 l=uLP[i].xyz-mid; l-=d*clamp(dot(l,d),-(t1-t0)*.5,(t1-t0)*.5); ll+=uLC[i].rgb*.075/(dot(l,l)+1.6); } ll/=1.+.5*max(ll.r,max(ll.g,ll.b));
  bool tw=uM0.w>0.; float f1=fract(uTime*(tw?1.7:2.6)),f2=fract(f1+.5),w1=1.-abs(2.*f1-1.); vec3 hue=cE/max(max(cE.r,cE.g),max(cE.b,.001));
- for(int i=0;i<GN;i++,t+=dt){ vec3 p=uCam+d*t,q=(p-uO)*is; vec3 v=cel(tV,q).xyz; vec4 r=cel(tD,q-v*uLag*is); vec2 eg=min(q.xz,1.-q.xz); r*=smoothstep(0.,.10,min(eg.x,eg.y))*smoothstep(1.,.90,q.y); r*=uFd; float rho=r.x+r.y+r.z; if(rho<.03)continue; v*=.30; /* fine structure, drawn out along the way the air runs */
+ for(int i=0;i<GN;i++,t+=dt){ vec3 p=uCam+d*t,q=(p-uO)*is; vec3 v=cel(tV,q).xyz; vec4 r=cel(tD,q-v*uLag*is); vec2 eg=min(q.xz,1.-q.xz); r*=smoothstep(0.,.10,min(eg.x,eg.y))*smoothstep(1.,.90,q.y); r*=uFd; float rho=r.x+r.y+r.z; if(rho<.03)continue; v*=.30/(1.+length(v)*.13); /* fine structure, drawn out along the way the air runs */
   vec3 k1=p-v*f1,k2=p-v*f2; float gv=1.;
   if(tw){ /* in a whirl the air close to the eye runs round far sooner than the air outside, which draws every wisp out into a spiral */ float h=clamp((p.y-uM0.y)/uM1.x,0.,1.),f=h*5.; int ki=int(min(f,4.)); vec2 cc=uM0.xz+mix(uCl[ki],uCl[ki+1],f-float(ki)),e=p.xz-cc; float rr=max(length(e),.05),Rc=uM0.w*(.42+.88*pow(h,.8)),x=rr/Rc,om=uM1.y*2./(1.+x*x)/Rc*.42; vec2 a1=vec2(cos(om*f1),sin(om*f1)),a2=vec2(cos(om*f2),sin(om*f2)); k1=vec3(e.x*a1.x+e.y*a1.y,(p.y-uM1.z*.42*f1)*.55,e.y*a1.x-e.x*a1.y); k2=vec3(e.x*a2.x+e.y*a2.y,(p.y-uM1.z*.42*f2)*.55,e.y*a2.x-e.x*a2.y); float an=atan(e.y,e.x); gv=.34+1.25*pow(.5+.5*sin(an*2.+log(x+.15)*3.4+h*9.-uTime*5.),1.5); gv=mix(gv,1.,smoothstep(.9,.2,rho)*.4); rho*=gv; }
   k1*=uFq; k2=k2*uFq+17.3; float n1=vn(k1*1.35)*.5+vn(k1*3.1)*.32,n2=vn(k2*1.35)*.5+vn(k2*3.1)*.32,n=mix(n2,n1,w1);
@@ -70,7 +70,7 @@ void main(){ vec3 d=normalize(vW-uCam),iv=1./(d+vec3(equal(d,vec3(0)))*1e-5),a=(
 const QF=/* glsl */`out vec4 o; uniform sampler2D tW,g2; uniform vec2 uTr;
 /* the air is worked out on a coarser net than the picture. Each point takes what belongs to its own depth from the net around it, so that nothing shines through or eats into what stands in front */
 void main(){ vec2 S=vec2(textureSize(tW,0)),G=vec2(textureSize(g2,0)),p=gl_FragCoord.xy/uTr*S-.5,b=floor(p),f=p-b; float z=texelFetch(g2,ivec2(gl_FragCoord.xy/uTr*G),0).a; if(z<=0.)z=90.; z=min(z,90.); vec4 a=vec4(0); float s=0.;
- for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){ vec2 c=b+vec2(x,y); if(any(lessThan(c,vec2(0)))||any(greaterThanEqual(c,S)))continue; vec2 e=(vec2(x,y)-f)*.62; float zc=texelFetch(g2,ivec2((c+.5)/S*G),0).a; if(zc<=0.)zc=90.; zc=min(zc,90.); float w=exp(-dot(e,e)*1.6)/(1.+pow(abs(zc-z)/(.06*z+.12),2.)*9.)+1e-5; a+=texelFetch(tW,ivec2(c),0)*w; s+=w; }
+ for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){ vec2 c=b+vec2(x,y); if(any(lessThan(c,vec2(0)))||any(greaterThanEqual(c,S)))continue; vec2 e=(vec2(x,y)-f)*.62; float zc=texelFetch(g2,ivec2((c+.5)/S*G),0).a; if(zc<=0.)zc=90.; zc=min(zc,90.); float w=exp(-dot(e,e)*1.6)/(1.+pow(abs(zc-z)/(.10*z+.30),2.)*7.)+1e-5; a+=texelFetch(tW,ivec2(c),0)*w; s+=w; }
  o=a/s; if(o.a<.002||bad(o))discard; }`,QV=`layout(location=0) in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }`;
 // how much of each kind of magic is something that hangs in the air
 const GAS={wind:1,sand:1,smoke:1,poison:1,nuclear:1,shadow:1,fire:1,lava:.7,ice:.8,spirit:1,acid:.8,sound:.8,cosmic:.9,gravity:.7,plasma:.8,arcane:.7,water:.6,blood:.6,light:.6,time:.6,lightning:.6,rainbow:.7,nature:.5,earth:.7,flesh:.4,crystal:.3,metal:.25,gold:.3},LOOSE={wind:1,sand:1,smoke:1,poison:1,shadow:1,spirit:1,nuclear:.6,sound:1,ice:.5};
@@ -87,6 +87,8 @@ export class Gales{
   burn(M){let s=0;for(const l of M.list)if(l.e===this.EL.fire||l.e===this.EL.lava)s+=l.v;return s;}
   place(a){const c=a.sz,q=a.k===6?a.mid:a.p;a.org.set(q.x-c.x/2,q.y-(a.k===1||a.k===6?c.y*.45:a.k===2?(a.lo??c.y*.42):.7),q.z-c.z/2);/* the block moves in whole cells, so that what is in it is not blurred by moving */for(const k of['x','y','z']){const s=c[k]/N;a.org[k]=Math.round(a.org[k]/s)*s;}}
   drop(a){const i=this.L.indexOf(a);if(i>=0)this.L.splice(i,1);this.sc.remove(a.s.m);this.pool.push(a.s);if(a.sp)a.sp.air=null;}
+  // can somebody at e see somebody at p, or is there a cloud between them? 0 clear, 1 nothing to be seen
+  veil(e,p){let v=0;for(const a of this.L){if(a.k!==0&&a.k!==5&&a.k!==4||(a.fd??1)<.4||a.age<.5)continue;const r=(a.k===4?a.a||2:a.r)*1.05,x=p.x-e.x,z=p.z-e.z,L=x*x+z*z||1,t=cl(((a.p.x-e.x)*x+(a.p.z-e.z)*z)/L),d=hypot(e.x+x*t-a.p.x,e.z+z*t-a.p.z);v=max(v,cl((r-d)/(r*.5))*(this.share(a.M,LOOSE)>.4?1:.6));}return v;}
   clear(){while(this.L.length)this.drop(this.L[0]);}
   end(a){if(a&&!a.off)a.off=1e-4;}
   // spells that fly, burst, breathe, hang or stand as a wall find their air here
