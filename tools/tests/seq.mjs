@@ -1,0 +1,8 @@
+// consecutive real pictures: node seq.mjs out "spell" startSec n step(every k-th kept) mob
+import fs from 'fs';import puppeteer from '/home/claude/game/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
+let s=fs.readFileSync('/tmp/mv.mjs','utf8');s=s.slice(s.indexOf('const b=await'),s.indexOf('let n=0'));const tp=0,[,,OUT,SP,ST,NN,KK,MOB]=process.argv;
+await eval(`(async()=>{${s}
+if(MOB==='m')await p.evaluate(()=>__utter.R.setMob(true));
+const u=await p.evaluate((SP,ST,N,K)=>{const G=__utter,m=G.me,f=G.foe,v=document.querySelector('#view');G.bot.update=dt=>f.move(dt,0,0,false,false);const HX=-Math.sin(m.yaw+Math.PI),HZ=-Math.cos(m.yaw+Math.PI);m.yaw+=Math.PI;m.pitch=0;f.pos.set(m.pos.x+HX*8+HZ*2,m.pos.y,m.pos.z+HZ*8-HX*2);f.pos.y=G.W.floor(f.pos.x,f.pos.z,m.pos.y+3);f.place();const L=SP.split('|'),cw=460,ch=290,cols=6,rows=Math.ceil(N/K/cols),c=document.createElement('canvas'),g=c.getContext('2d');c.width=cw*cols;c.height=ch*rows*L.length;g.font='14px sans-serif';
+L.forEach((w,y)=>{stub(()=>{for(const q of[...G.spells])q.kill();G.spells.length=0;G.gale.clear();for(let i=0;i<150;i++){m.hp=f.hp=100;G.tick(1/60);}});m.mana=100;m.heat=0;G.speak(w);stub(()=>{for(let i=0;i<300&&!G.spells.some(q=>q.by===m);i++){m.mana=100;m.hp=f.hp=100;G.tick(1/60);}for(let i=0;i<ST*60;i++){m.mana=100;m.hp=f.hp=100;G.tick(1/60);}});G.fx.cnt=G.fx.cap;let k=0;for(let i=0;i<N;i++){m.hp=f.hp=100;G.tick(1/60);if(i%K===K-1){const X=k%cols*cw,Y=(y*rows+(k/cols|0))*ch;g.drawImage(v,v.width*.12,v.height*.05,v.width*.7,v.height*.7,X,Y,cw,ch);g.fillStyle='#fff';g.fillText((k?'':w+' ')+(i+1),X+5,Y+15);k++;}}});return c.toDataURL('image/jpeg',.9);},SP,+ST,+NN,+KK);
+fs.writeFileSync(OUT,Buffer.from(u.split(',')[1],'base64'));await b.close();})()`);

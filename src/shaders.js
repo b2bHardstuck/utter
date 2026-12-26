@@ -603,43 +603,43 @@ void main(){ if(vT<0.||vT>1.)discard; vec2 q=vU*2.-1.; float z=texelFetch(g2,ive
  vec3 L=vLt/(1.+.45*max(vLt.r,max(vLt.g,vLt.b))); L=mix(vec3(lum(L)),L,.72); o0=vec4(vC.rgb*L*w,w); o1=vec4(vE*vC.w*w,vZ*w); o2=vec4(vSz,0,0,0)*w; }
 `;
 export const SMOKEF = /* glsl */`
-out vec4 o; uniform sampler2D tF0,tF1,tF2; uniform vec2 uTr;
+out vec4 o; uniform sampler2D tF0,tF1,tF2,g2; uniform vec2 uTr;
 #ifdef MOB
 #define SN 3
 #else
 #define SN 5
 #endif
 vec3 bend(vec3 p){ return vec3(vn(p*1.1),vn(p*1.1+7.3),vn(p*1.1+3.1))-.5; } float puff(vec3 p,vec3 w,vec4 wg,float ig){ vec3 k=p+w*.55; vec4 g=vec4(wg.x>.05?vn(k*.8):.5,wg.y>.05?vn(k*1.9+4.1):.5,wg.z>.05?vn(k*4.3+w+1.7):.5,wg.w>.05?vn(k*9.7+w*2.):.5)-.5; return sat(dot(g,wg)*ig+.5); }
-void main(){ vec2 uv=gl_FragCoord.xy/uTr; vec4 A=textureLod(tF0,uv,0.); if(A.a<.008)discard; vec4 B=textureLod(tF1,uv,0.),C=textureLod(tF2,uv,0.); float iw=1./A.a,z=B.a*iw,sz=clamp(C.r*iw,.05,3.2),D=A.a; vec3 al=A.rgb*iw,gl=B.rgb*iw; if(z<.001||bad(al))discard;
+void main(){ vec2 uv=gl_FragCoord.xy/uTr; vec4 A=textureLod(tF0,uv,0.); if(A.a<.008)discard; vec4 B=textureLod(tF1,uv,0.),C=textureLod(tF2,uv,0.); float iw=1./A.a,z=B.a*iw,sz=clamp(C.r*iw,.05,3.2),D=A.a; vec3 al=A.rgb*iw,gl=B.rgb*iw; if(z<.001||bad(al))discard; float zs=texelFetch(g2,ivec2(uv*vec2(textureSize(g2,0))),0).a,fr0=zs<=0.?1.:sat((zs-z)*1.8+.6); if(fr0<=0.)discard;
  vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); float ls=log2(sz); vec4 wg=exp(-pow(vec4(ls-.9,ls+.25,ls+1.4,ls+2.6),vec4(2.))*.36)*vec4(1.,.85,.62,.45)+vec4(0,.05,.06,.04); wg/=wg.x+wg.y+wg.z+wg.w; float ig=1.15/sqrt(dot(wg,wg));
- float jt=bn(gl_FragCoord.xy,6).x,T=1.,L=sz*1.5,De=1.7*(1.-exp(-D*.95)); vec3 S=vec3(0),up=vec3(0,uTime*.34,0),ld=normalize(uSunD+vec3(0,.5,0))*sz*.33; float n,m;
+ float jt=.2+.6*bn(gl_FragCoord.xy,6).x,T=1.,L=sz*1.5,De=1.7*(1.-exp(-D*.95)); vec3 S=vec3(0),up=vec3(0,uTime*.34,0),ld=normalize(uSunD+vec3(0,.5,0))*sz*.33; float n,m;
  for(int i=0;i<SN;i++){ float s=(float(i)+jt)/float(SN),e=2.*s-1.,ba=De*(1.-e*e*.7); vec3 p=P+d*(s-.5)*L-up; vec3 w=bend(p); n=puff(p,w,wg,ig); float de=ba*1.2-(1.-n)*.72+.04; if(de<=0.)continue; float dn=smoothstep(0.,1.1,de)*1.9/float(SN)*min(1.,.35+D*1.5);
   m=puff(p+ld,w,wg,ig); float lt=sat(.50+(n-m)*1.5+.22*(1.-ba)); float a=1.-exp(-dn*1.6); S+=T*a*(al*(.20+1.7*lt)+gl*(.3+lt)); T*=1.-a; if(T<.03)break; }
- float ho=holeOcc(P); o=vec4(S*ho,(1.-T)*ho); }
+ float ho=holeOcc(P)*fr0; o=vec4(S*ho,(1.-T)*ho); }
 `;
 export const FIREV = /* glsl */`
 layout(location=0) in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }
 `;
 export const FIREF = /* glsl */`
-out vec4 o; uniform sampler2D tF0,tF1,tF2; uniform vec2 uTr;
+out vec4 o; uniform sampler2D tF0,tF1,tF2,g2; uniform vec2 uTr;
 #ifdef MOB
-#define FN 4
+#define FN 5
 #else
 #define FN 7
 #endif
 void main(){ vec2 uv=gl_FragCoord.xy/uTr; vec4 A=textureLod(tF0,uv,0.); if(A.a<.02)discard; vec4 B=textureLod(tF1,uv,0.),C=textureLod(tF2,uv,0.); float iw=1./A.a; vec3 E=A.rgb*iw,ve=C.xyz*iw; float heat=B.r*iw,z=B.g*iw,sz=clamp(B.b*iw,.05,2.6),soot=sat(C.a*iw),D=A.a;
- vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); if(z<.001||bad(E))discard;
+ vec4 q=uInvVP*vec4(uv*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uCam),P=uCam+d*z/max(dot(d,uCamF),.2); if(z<.001||bad(E))discard; float zs=texelFetch(g2,ivec2(uv*vec2(textureSize(g2,0))),0).a,fr0=zs<=0.?1.:sat((zs-z)*2.2+.55); if(fr0<=0.)discard;
  float De=mix(1.12,1.42,soot)*(1.-exp(-D*.95)),L=sz*1.7,mx=max(max(E.r,E.g),max(E.b,.001)); vec3 hue=E/mx; mx=2.6*mx/(mx+3.); /* the colour of heat: deep and dark where it cools, the element's own colour, and nearly white only at the very heart */
  vec3 deep=hue*hue*hue*.42*mx,mid=mix(hue*hue,hue,.35)*mx,core=mix(hue,vec3(1.,.84,.50),.42)*mx*1.7; vec3 am=uAmb*.9+uSunC*.09+uFlash*.3;
  /* the eddies sit in the world itself, in four sizes; how big the fire is only decides which of them are seen */ float ls=log2(sz); vec4 wg=exp(-pow(vec4(ls-.75,ls+.45,ls+1.65,ls+2.8),vec4(2.))*.42)*vec4(1.,.8,.62,.5)+vec4(0,.03,.05,.05)*smoothstep(-2.,1.,ls); wg/=wg.x+wg.y+wg.z+wg.w; float wm=sqrt(dot(wg,wg));
- float jt=bn(gl_FragCoord.xy,3).x,T=1.,tm=uTime*mix(1.9,.9,soot); vec3 S=vec3(0);
+ float jt=.2+.6*bn(gl_FragCoord.xy,3).x,T=1.,tm=uTime*mix(1.9,.9,soot); vec3 S=vec3(0);
  for(int i=0;i<FN;i++){ float s=(float(i)+jt)/float(FN),e=2.*s-1.,ba=De*(1.-e*e*.8); vec3 p=P+d*(s-.5)*L; p.y=(p.y-tm)*mix(.36,.85,soot); vec3 w=vec3(vn(p*1.3),vn(p*1.3+vec3(7.3,2,2.)),vn(p*1.3+vec3(3.1,5,9.)))-.5; vec3 k=p+w*clamp(sz*.9,.12,.8);
   vec4 g=vec4(vn(k*.95),vn(k*2.2+4.1),wg.z>.03?vn(k*5.+1.7+w*1.5):.5,wg.w>.03?vn(k*11.3+w*2.):.5)-.5; float c=g.z+g.w; /* noise stretched to the whole range */ float n=sat(dot(g,wg)*1.25/wm+.5),sh=1.-abs(2.*n-1.); /* thin bright sheets in a flame, billows in a fireball */ float m=mix(mix(n,sh*sh,.6),n,soot);
   float de=ba*1.25-(1.-m)*mix(1.22+1.5*sat(1.02-heat),1.15,soot); if(de<=0.)continue; float den=smoothstep(0.,.75,de); float te=heat*mix(.16+.98*m,1.32*m*m+.10,soot)*(.45+.6*den)+.16*c;
   float dt=3./float(FN); vec3 em=mix(deep*.10,deep,smoothstep(.06,.24,te)); em=mix(em,mid,smoothstep(.20,.55,te)); em=mix(em,core,smoothstep(.55,1.,te)); em*=den*mix(.18+1.25*te,.05+1.75*te,soot);
   float tau=den*(.22+soot*(1.1+2.8*sat(1.-te*1.5)))*dt; /* what has burnt out is dark, and takes the light of what still burns behind it */ vec3 dk=am*vec3(.085,.076,.070)*(.3+1.5*n)*soot*2.+deep*.05*soot*sat(te+.2);
   S+=T*(em*dt+dk*(1.-exp(-tau))); T*=exp(-tau); if(T<.03)break; }
- float ho=holeOcc(P); o=vec4(S*ho,(1.-T)*ho); }
+ float ho=holeOcc(P)*fr0; o=vec4(S*ho,(1.-T)*ho); }
 `;
 // ---------- ribbons, beams, shells and shock rings share one emissive forward shader
 export const RV = /* glsl */`
