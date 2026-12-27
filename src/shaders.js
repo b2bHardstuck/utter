@@ -203,6 +203,14 @@ in vec2 vSh; in float vEg;
 uniform float uSd;
 #endif
 struct S{vec3 c;float h;vec3 n;float r;};
+#if MATID==0||MATID==1
+uniform vec4 uFr[6],uFq[6]; uniform vec3 uFc[6]; uniform int uFn; uniform highp sampler2D uFt;
+/* the way stone breaks under a blow: plates, small in the middle and wide outside. x: how far from the next crack, yz: the way to it, w: which plate */
+vec4 plates(vec2 q,float sd){ float r=length(q); vec2 g=vec2(atan(q.y,q.x)/6.28318*11.,log(r+.07)*2.5+sd),ip=floor(g),fp=g-ip,c1=vec2(0),c2=vec2(0),id=vec2(0); float f1=9.,f2=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 b=vec2(x,y),ci=vec2(mod(ip.x+b.x,11.),ip.y+b.y),h=fract(sin(vec2(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3)))+sd)*4375.85),k=b+.12+.76*h-fp; float e=length(k); if(e<f1){f2=f1;c2=c1;f1=e;c1=k;id=ci;}else if(e<f2){f2=e;c2=k;} } vec2 u=normalize(c2-c1+1e-4),o=q/max(r,1e-3); return vec4((f2-f1)*.5*max(r,.05)*.571,vec2(-o.y,o.x)*u.x+o*u.y,h31(vec3(id,sd))); }
+/* a boot from below, in metres: ball, waist and heel. The outer side is +x */
+float sole(vec2 p){ float a=(length((p-vec2(.003,.060))/vec2(.047+.010*smoothstep(.10,.0,p.y),.086))-1.)*.047,b=(length((p-vec2(-.003,-.100))/vec2(.035,.043))-1.)*.035,c=length(vec2(p.x-.004,p.y-clamp(p.y,-.085,.03)))-.026; return min(min(a,b),c); }
+vec2 tread(vec2 p){ float d=sole(p),in_=smoothstep(.004,-.009,d),wa=smoothstep(-.012,-.030,p.y)*smoothstep(-.066,-.050,p.y),lug=smoothstep(.16,.30,abs(fract((p.y-p.x*p.x*7.)*52.)-.5))*smoothstep(-.004,-.013,d); float dp=in_*(1.-.50*wa)*(1.-.34*lug*(1.-wa)),rim=exp(-pow((d-.013)/.011,2.))*.34; return vec2(rim-dp,in_*(1.-.8*wa)*(1.-.75*lug)); }
+#endif
 #ifdef MOB
 /* one side, or two where they meet; how blurred a texture has to be is worked out once */
 S tri(float l,vec3 p,vec3 n,float sharp){ vec3 w=pow(abs(n),vec3(sharp)); w/=w.x+w.y+w.z; w=max(w-.17,0.); w/=w.x+w.y+w.z; S s; vec4 a=vec4(0),b=vec4(0); vec3 N=vec3(0); float sz=float(textureSize(uA,0).x); vec3 dx=dFdx(p)*sz,dy=dFdy(p)*sz; float e=.25*log2(max(dot(dx,dx)*dot(dy,dy),1e-8))-.95; /* as sharp as the fine picture needs it, not as this frame alone would */
@@ -385,6 +393,15 @@ void main(){
 #endif
  }
  if(uSeaY>-50.&&uVM<.5&&uMat!=10&&uMat!=8){ float wl=vW.y-uSeaY,wv=.5+.5*sin(uTime*.7+vW.x*.35+vW.z*.28); wetK=max(wetK,smoothstep(1.05+.25*wv,.25,wl)); if(uMat==0||uMat==6||uMat==1){ float al_=smoothstep(.75,.30,wl+.35*fbm3(vW*2.1)); al=mix(al,al*vec3(.42,.52,.36),al_*.75); } }
+ #if MATID==0||MATID==1
+ if(uMat<2&&uFn>0&&vN.y>.30&&dist<46.)for(int i=0;i<6;i++){ if(i>=uFn)break; vec4 F=uFr[i],K=uFq[i]; vec2 q=(vW.xz-F.xy)/F.z; float r0=length(q); if(r0>1.12||abs(vW.y-K.x)>1.)continue; float sd=F.w; vec2 wq=(vec2(vn(vec3(q*7.,sd)),vn(vec3(q*7.+9.,sd+3.)))-.5)*.075+(vec2(vn(vec3(q*F.z*9.,sd)),vn(vec3(q*F.z*9.+9.,sd+3.)))-.5)*.030/F.z; q+=wq; float r=length(q),run=smoothstep(K.z*1.25+.02,K.z*1.25-.10,r)*smoothstep(1.08,.72,r+.25*(vn(vec3(q*3.,sd+5.))-.5)); if(run<.01)continue; vec4 pl=plates(q,sd); float hv=vn(vec3(q*4.1,sd+7.)); float w=(.023*(1.05-r)+.0028)*(.20+1.5*smoothstep(.22,.78,hv))*run*K.w; float d=pl.x,near=1.-smoothstep(.55,1.,r);
+  /* every plate has settled a little differently: they catch the light each in its own way */ float k=run*K.w; vec2 o=q/max(r,.01),tl=(vec2(fract(pl.w*17.),fract(pl.w*41.))-.5)*.62*(.25+.75*near)-o*.26*near; float cr=smoothstep(.30,.10,r+.16*(hv-.5)); vec3 nn=normalize(n+vec3(tl.x,0.,tl.y)*k*(1.-cr)); al*=1.+(pl.w-.5)*.30*k*near;
+  /* broken edges, rounded and pale where the stone is fresh */ float bv=smoothstep(w*2.6+.010,w*.9,d)*(1.-cr)*k; nn=normalize(nn+vec3(pl.y,0.,pl.z)*bv*1.05); al=mix(al,al*(uMat==0?vec3(1.55,1.48,1.36):vec3(.62,.56,.50))+(uMat==0?.012:0.),bv*.65*smoothstep(.2,.6,vn(vW*19.)));
+  /* into the gap one sees as far as the eye's angle allows: first the wall on the other side, then nothing */ float in0=smoothstep(w,w*.72,d)*(1.-cr*.6); if(in0>.01){ vec2 pv=V.xz/max(V.y,.22); float dp=(.045+.10*(1.-r))*(.6+.6*hv)/F.z*min(1.,F.z*.5); vec4 p2=plates(q-pv*dp,sd); float wall=smoothstep(w*.55,w*1.05,p2.x),gr=vn(vW*31.); vec3 wc=al*(uMat==0?vec3(.62,.56,.50):vec3(.42,.36,.31))*(.35+.65*gr); vec3 c=mix(vec3(.0035,.003,.0028),wc*.42,wall); al=mix(al,c,in0*K.w); nn=normalize(mix(nn,normalize(vec3(-pv.x,.55,-pv.y)+1e-3),in0*wall*.7)); ro=mix(ro,.97,in0); wetK*=1.-in0; float ht=vn(vec3(q*5.,uTime*.5+sd))*.6+vn(vec3(q*17.,uTime*.9+sd))*.55,hh=mix(1.,.10+.25*gr,wall)*ht*ht*1.5; em+=uFc[i]*mix(uFc[i],vec3(1.),sat(hh*K.y*.10-.15))*K.y*in0*hh; }
+  em+=uFc[i]*K.y*exp(-max(d-w,0.)*F.z*17.)*.06*(1.-in0)*k*near*(.5+hv);
+  /* where the blow itself fell there are no plates left, only grit */ if(cr>.01){ float g1=vn(vW*23.),g2=vn(vW*57.); vec3 dn=vec3(vn(vW*26.+3.)-.5,0.,vn(vW*26.+11.)-.5)*1.5+vec3(vn(vW*61.+3.)-.5,0.,vn(vW*61.+11.)-.5)*.9; nn=normalize(mix(nn,normalize(n+dn),cr*k*.85)); al=mix(al,al*(uMat==0?vec3(1.25,1.19,1.10):vec3(.70,.63,.56))*(.45+.55*g1+.45*g2),cr*k*.85); ro=mix(ro,.97,cr*k); }
+  n=nn; }
+ #endif
  if(uVM<.5&&uMat!=8&&uMat!=3&&uMat!=10){ // ---- what spells left behind: soot, heat, frost, water
   float f=.5,ch=0.; if(st.r+st.g+st.b+st.a>.002){ f=fbm3(vW*4.3); ch=smoothstep(.12,.6,st.r*(.6+.8*f)); al=mix(al,vec3(.012,.011,.011),ch*.92); ro=mix(ro,.97,ch); 
   float ht=st.g*st.g; float ck=smoothstep(.12,.0,abs(fbm3(vW*2.6)-.5)-.02*ht); em+=vec3(1.,.21,.03)*(ck*ht*22.+ht*ht*3.)*(.7+.3*sin(uTime*2.+f*20.));
@@ -396,6 +413,12 @@ void main(){
   if(uSnow>.01){float sn=smoothstep(.55,.95,n.y+.42*(fbm3(vW*1.7)-.5)+.20*(fbm3(vW*9.)-.5)-(1.-uSnow)*1.1)*(1.-sat(st.g*2.5))*(1.-sat(st.a*2.))*(1.-ch*.8);if(uMat==7)sn*=.35;if(uMat==9)sn=uSnow*smoothstep(.25,.8,vEx.x)*.8*(1.-vI.w);sn*=1.-.52*prt;if(uMat==4)sn*=.8;al=mix(al,vec3(.74,.79,.86)*(.9+.2*f),sn);ro=mix(ro,.82,sn);me*=1.-sn;n=normalize(mix(n,vN,sn*.55));wetK*=1.-sn;pud*=1.-uSnow;}
   float w=max(wetK*.75,pud); al*=mix(1.,.50,w*(1.-me)); ro=mix(ro,mix(.42,.035,pud),w); if(pud>.02){vec2 rp=NEAR(16.)&&uFall>.02?ripple(vW.xz)*min(uFall,1.5)*.14:vec2(0);n=normalize(mix(n,normalize(vec3(rp.x,1.,rp.y)),pud*.96));}
  }
+ #if MATID==0||MATID==1
+ if(uMat<2&&vN.y>.55&&dist<26.){ /* where feet have stood. Each print is a shape, not a picture, and stays sharp however close one looks */ vec2 gp=(vW.xz/(2.*uMk)+.5)*256.; ivec2 gc=ivec2(floor(gp)); if(gc.x>=0&&gc.y>=0&&gc.x<256&&gc.y<256)for(int k=0;k<4;k++){ vec4 F=texelFetch(uFt,gc*2+ivec2(k&1,k>>1),0); if(F.w<=0.)continue; vec2 r=vW.xz-F.xy; if(dot(r,r)>.040)continue; float a=mod(F.z,1024.)/1024.*6.28318,c=floor(F.z/1024.),kd=floor(c*.5),sd=mod(c,2.)*2.-1.,age=mod(uTime-floor(F.w/128.)*.25,4096.),dp=mod(F.w,128.)/127.; float fd=1.-smoothstep(kd==3.?3.:kd==4.?18.:45.,kd==3.?13.:kd==4.?45.:(uFall>.3?70.:120.),age); if(fd<=0.)continue; fd*=dp; vec2 f=vec2(-sin(a),-cos(a)),rt=vec2(cos(a),-sin(a)); vec2 p=vec2(dot(r,rt)*sd,dot(r,f)); p+=(vec2(vn(vec3(vW.xz*48.,1.)),vn(vec3(vW.xz*48.,7.)))-.5)*(kd==1.?.010:.006); float e=max(.0022,dist*.0011); vec2 h=tread(p); float lod=smoothstep(26.,16.,dist);
+  if(kd<3.){ vec2 g=vec2(tread(p+vec2(e,0.)).x-h.x,tread(p+vec2(0.,e)).x-h.x)/e*(kd==1.?.046:kd==2.?.024:.021)*fd; vec2 wg=rt*g.x*sd+f*g.y; n=normalize(n-vec3(wg.x,0.,wg.y)*1.15*lod); float dk=max(-h.x,0.)*fd*lod; al*=1.-(kd==1.?.34:.50)*dk; if(kd==0.){ al=mix(al,al*vec3(.80,.72,.62),dk); ro=mix(ro,mix(.95,.20,sat(uRain*1.4)),smoothstep(.4,.95,dk)); } }
+  else if(kd==3.){ float k3=h.y*fd*lod*.85; al*=1.-.48*k3; ro=mix(ro,.24,k3); }
+  else { float k4=h.y*fd*lod*smoothstep(.22,.55,vn(vec3(vW.xz*90.,3.))+.35*fd); al=mix(al,uSoil.rgb*vec3(.085,.062,.040),k4*.85); ro=mix(ro,.93,k4); } } }
+ #endif
  if(dot(n,V)<0.)n=normalize(n-V*dot(n,V)*1.02);
  o0=vec4(sqrt(sat3(al)),uVM>.5?1.:(uMat==8||uMat==7||uMat==10?.5:0.)); o1=vec4(octE(n),ro,me); o2=vec4(em,dot(vW-uCam,uCamF)); }
 `;
